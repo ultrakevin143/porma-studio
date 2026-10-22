@@ -11,3 +11,7 @@ The interface is an original implementation. The following 21st.dev components w
 Patterns adapted: one-photo drop area, accepted-file and size hints, immediate image preview, inline recovery, compact theme selection, a persistent editing-tool group, and clear selected segments on neutral dark surfaces. No remote 21st.dev scripts or components are loaded by the application.
 
 Libraries retain their own licenses. In particular, IMG.LY's background-removal package includes an AGPL license and third-party notices; review those terms for your intended distribution. Manrope is provided under the SIL Open Font License. Review installed package license files for a full dependency inventory.
+
+## Avril Lavigne sample photograph
+
+`public/assets/avril-lavigne-sample.jpg` is **Avril Lavigne 2013 (cropped).jpg**, photograph © Glenn Francis, www.PacificProDigital.com, cropped by Wikimedia contributor Tym2412. Source: https://commons.wikimedia.org/wiki/File:Avril_Lavigne_2013_(cropped).jpg . Retrieved October 23, 2026. Used under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/ . The supplied JPG is unchanged from that source; the editor can further crop, adjust lighting, or composite clothing. Edited sample images are distributed under CC BY-SA 4.0. This license applies to the sample image and adaptations, not the application code or users' uploaded portraits. App Help links the source and license; sample PNG description metadata and PDF subject metadata retain the credit. The photograph is a demonstration asset; no endorsement is implied.

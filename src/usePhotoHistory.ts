@@ -13,5 +13,5 @@ export function usePhotoHistory(initial: PhotoSettings) {
   const undo = useCallback(() => dispatch({ type: 'undo' }), []);
   const redo = useCallback(() => dispatch({ type: 'redo' }), []);
   return { settings: state.present as PhotoSettings, setSettings, resetSettings, begin, end, cancel, undo, redo,
-    canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
+    isEditing: state.baseline !== null, canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
 }

@@ -35,8 +35,8 @@ function alphaBounds(url: string) {
   return boundsCache.get(url)!;
 }
 
-export function TransformEditor({ source, settings, ratio, layer, mode = 'transform', brushSize = 18, onChange, onBegin, onEnd, onCancel }: {
-  source: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number;
+export function TransformEditor({ source, settings, ratio, layer, mode = 'transform', brushSize = 18, resolution = 360, onChange, onBegin, onEnd, onCancel }: {
+  source: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number; resolution?: number;
   onChange: (patch: Partial<PhotoSettings>) => void; onBegin: () => void; onEnd: () => void; onCancel: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -68,15 +68,15 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
       frame = requestAnimationFrame(() => {
         const target = canvas.current;
         if (!target || disposed) return;
-        if (target.width !== 360 || target.height !== Math.round(360 * ratio)) {
-          target.width = 360; target.height = Math.round(360 * ratio);
+        if (target.width !== resolution || target.height !== Math.round(resolution * ratio)) {
+          target.width = resolution; target.height = Math.round(resolution * ratio);
         }
         paintPhoto(target.getContext('2d')!, assets.image, assets.garment, settings, target.width, target.height);
         setReady(true);
       });
     });
     return () => { disposed = true; cancelAnimationFrame(frame); };
-  }, [assets, settings, ratio]);
+  }, [assets, settings, ratio, resolution]);
 
   const garmentGeometry = assets?.garment ? compositionGeometry(assets.image, settings, box.width, box.height, assets.garment).garment : undefined;
   const warpMode = layer === 'attire' && mode === 'warp';
@@ -107,8 +107,9 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     const point = warpControl(original,index,garment,rotation);
     // Outer dots start 22px inside the photo. That is a hit-target inset, not
     // a fitting limit: allow outward movement into the surrounding workspace.
-    const minX = Math.max(-16,Math.max(0,pane?.left||0)+22-rect.left);
-    const maxX = Math.min(box.width+16,Math.min(innerWidth,pane?.right||innerWidth)-22-rect.left);
+    const zoomed = !!root.current!.closest('.is-zoomed');
+    const minX = zoomed ? -16 : Math.max(-16,Math.max(0,pane?.left||0)+22-rect.left);
+    const maxX = zoomed ? box.width+16 : Math.min(box.width+16,Math.min(innerWidth,pane?.right||innerWidth)-22-rect.left);
     const x = Math.max(minX,Math.min(maxX,point.x+dx));
     const y = Math.max(0,Math.min(box.height,point.y+dy));
     return moveWarpPoint(original,index,x-point.x,y-point.y,garment,rotation);
