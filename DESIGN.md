@@ -276,3 +276,5 @@ Eight resize targets, a separate rotation dot, and nine warp points use 44px hit
 ## Skin tone and lighting
 
 Photo settings include Enhance lighting, Natural light, Brightness, Warmth and Reset lighting. The preset uses brightness104, naturalLight35 and warmth3. Natural light lifts shadows with highlight protection; warmth shifts midtone temperature while retaining black/white points. The correction applies to portrait pixels before compositing the added garment, background replacement and name strip. It changes no geometry or spatial texture and does not classify skin. Neutral settings use the original rendering path. A bounded three-layer cache keeps repeated canvas painting inexpensive.
+
+Warp control bounds distinguish the 22px hit-target inset from fitting limits. Outer points may move to the vertical photo boundary and slightly into surrounding horizontal workspace. The Warp stage reserves vertical clearance for touch targets. Pointer and keyboard share those bounds. Rendering tessellation passes through the control coordinates so fabric underneath a point follows it in both preview and export.

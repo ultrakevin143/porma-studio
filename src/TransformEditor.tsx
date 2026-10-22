@@ -101,6 +101,18 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
   const warpPoints = warp && garmentGeometry ? Array.from({ length: 9 }, (_,i) => warpControl(warp,i,garmentGeometry,settings.outfitRotation)) : [];
   const pivot = garmentGeometry ? garmentPoint(.5,.4,garmentGeometry,settings.outfitRotation) : { x: box.width/2, y: box.height/2 };
   const rotationDot = { x: (left+right)/2, y: Math.max(22,top-48) };
+  function movedWarpPoint(original: OutfitWarp, index: number, dx: number, dy: number, garment: NonNullable<Gesture['garment']>, rotation: number) {
+    const rect = root.current!.getBoundingClientRect();
+    const pane = root.current!.closest('.portrait-area')?.getBoundingClientRect();
+    const point = warpControl(original,index,garment,rotation);
+    // Outer dots start 22px inside the photo. That is a hit-target inset, not
+    // a fitting limit: allow outward movement into the surrounding workspace.
+    const minX = Math.max(-16,Math.max(0,pane?.left||0)+22-rect.left);
+    const maxX = Math.min(box.width+16,Math.min(innerWidth,pane?.right||innerWidth)-22-rect.left);
+    const x = Math.max(minX,Math.min(maxX,point.x+dx));
+    const y = Math.max(0,Math.min(box.height,point.y+dy));
+    return moveWarpPoint(original,index,x-point.x,y-point.y,garment,rotation);
+  }
   function addBrushPoint(active: Gesture, x: number, y: number) {
     if (!active.garment || !active.brushPoints) return;
     const point = garmentUV(x,y,active.garment,active.origin.outfitRotation,active.origin.outfitWarp);
@@ -154,10 +166,7 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     if (active.mode === 'move') onChange(moveLayer(layer, active.origin, dx / active.width * 100, dy / active.width * 100, true));
     else if (active.mode.startsWith('warp-') && active.warp && active.garment) {
       const index = Number(active.mode.slice(5));
-      const point = warpControl(active.warp,index,active.garment,active.origin.outfitRotation);
-      const limitedX = Math.max(22,Math.min(box.width-22,point.x+dx))-point.x;
-      const limitedY = Math.max(22,Math.min(box.height-22,point.y+dy))-point.y;
-      onChange({ outfitWarp: moveWarpPoint(active.warp,index,limitedX,limitedY,active.garment,active.origin.outfitRotation) });
+      onChange({ outfitWarp: movedWarpPoint(active.warp,index,dx,dy,active.garment,active.origin.outfitRotation) });
     } else if (active.mode === 'rotate') {
       let delta = (Math.atan2(event.clientY-active.pivot.y,event.clientX-active.pivot.x)-active.startAngle)*180/Math.PI;
       delta = ((delta+540)%360)-180;
@@ -192,7 +201,7 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     event.preventDefault();
     if (brushMode) { const p=brushCursor||{x:box.width/2,y:frame.top};setBrushCursor({x:Math.max(0,Math.min(box.width,p.x+direction[0])),y:Math.max(0,Math.min(box.height,p.y+direction[1]))});return; }
     if (control.startsWith('warp-') && warp && garmentGeometry) {
-      onChange({ outfitWarp: moveWarpPoint(warp,Number(control.slice(5)),direction[0],direction[1],garmentGeometry,settings.outfitRotation) });
+      onChange({ outfitWarp: movedWarpPoint(warp,Number(control.slice(5)),direction[0],direction[1],garmentGeometry,settings.outfitRotation) });
     } else if (control === 'rotate') onChange({ outfitRotation: Math.max(-15,Math.min(15,settings.outfitRotation+direction[0]+direction[1])) });
     else if (edges.includes(control as Edge)) {
       const horizontal = control === 'e' || control === 'w', sign = control === 'e' || control === 's' ? 1 : -1;

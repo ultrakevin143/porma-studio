@@ -63,3 +63,9 @@ Scrolling/layout correction and natural lighting, 22 October 2026:
 - Outfit selection collapses to a selected summary with Change outfit. Common fit controls appear immediately, advanced numeric controls use a disclosure, and editing modes sit above the canvas. Task tabs now own layer selection. Labels distinguish position from scale.
 - Added Skin tone & lighting: a reversible one-click preset, shadow lift, brightness, warmth and reset. Corrections run on portrait pixels locally and share the preview/worker/export pipeline. Texture, geometry, alpha and black/white points are preserved by the tonal operation. No skin detector or generated facial detail is used.
 - Production build, 17 unit tests, wheel/layout tests at 1366×577, 1024×633 and 1366×900, 320/390px phone layouts, lighting export/undo/redo/reset, offline PNG/PDF, existing transform/warp/erase/touch regressions and upload/mixed-sheet regressions passed locally. Phone checks use Chromium emulation. Layout detector returned no findings.
+
+Warp edge correction, 22 October 2026:
+
+- Reproduced a lower-left outward drag of 20px producing 0px of handle movement and unchanged clothing pixels. The 22px hit-target inset was incorrectly reused as the movement boundary. Outer points now move to the photo boundary, with bounded horizontal room outside it; pointer and keyboard use the same limits. Warp-stage clearance keeps hit targets usable.
+- Tessellation now aligns to the nine control coordinates instead of sampling only a uniform image grid. Synthetic fabric markers land within one preview pixel of their point in the tested unrotated/rotated and preview/export cases. Nearby grid lines are snapped rather than added to bound paint cost.
+- Regression covers outward motion at all four corners, visible clothing changes, undo/redo, keyboard, 320px emulated touch, PNG output, seam coverage, and existing fitting/offline behavior. Physical-phone testing remains outstanding.

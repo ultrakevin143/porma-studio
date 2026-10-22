@@ -89,8 +89,25 @@ export function moveWarpPoint(warp, index, dx, dy, g, angle) {
 // exports. The original face is drawn separately and never enters this mesh.
 export function drawWarpedGarment(ctx, image, g, warp) {
   const steps = g.width > 500 ? 16 : 8, vertices = [];
-  for (let y = 0; y <= steps; y++) for (let x = 0; x <= steps; x++) {
-    const u = x / steps, v = y / steps, p = warpUV(u,v,warp);
+  // Tessellate in the same coordinates as the nine controls. A uniform image
+  // grid misses their positions and can under-move the fabric beneath a dot.
+  const bounds = [[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>basisCoords(u-warp.origin[0],v-warp.origin[1],warp));
+  const samples = axis => {
+    const min=Math.min(...bounds.map(p=>p[axis])),max=Math.max(...bounds.map(p=>p[axis]));
+    const values=Array.from({length:steps+1},(_,i)=>min+(max-min)*i/steps),used=new Set();
+    // Snap nearby tessellation lines to controls instead of adding more lines
+    // on every axis. This keeps interactive paint cost at its previous bound.
+    for(const value of [0,.5,1].filter(value=>value>min&&value<max)){
+      let nearest=-1;
+      for(let i=1;i<steps;i++)if(!used.has(i)&&(nearest<0||Math.abs(values[i]-value)<Math.abs(values[nearest]-value)))nearest=i;
+      if(nearest>=0){values[nearest]=value;used.add(nearest);}
+    }
+    return values.sort((a,b)=>a-b).filter((value,i,list)=>!i||value-list[i-1]>1e-9);
+  };
+  const columns=samples('x'),rows=samples('y');
+  for (const y of rows) for (const x of columns) {
+    const u=warp.origin[0]+warp.axisX[0]*x+warp.axisY[0]*y;
+    const v=warp.origin[1]+warp.axisX[1]*x+warp.axisY[1]*y, p=warpUV(u,v,warp);
     vertices.push({ sx: u * image.width, sy: v * image.height, x: (p.u-.5)*g.width, y: (p.v-.4)*g.height });
   }
   const triangle = (p,q,r) => {
@@ -116,10 +133,11 @@ export function drawWarpedGarment(ctx, image, g, warp) {
     const pad = Math.max(4,image.width/g.width*4,image.height/g.height*4);
     const sx = Math.max(0,Math.min(p.sx,q.sx,r.sx)-pad), sy = Math.max(0,Math.min(p.sy,q.sy,r.sy)-pad);
     const sw = Math.min(image.width,Math.max(p.sx,q.sx,r.sx)+pad)-sx, sh = Math.min(image.height,Math.max(p.sy,q.sy,r.sy)+pad)-sy;
-    ctx.drawImage(image,sx,sy,sw,sh,sx,sy,sw,sh); ctx.restore();
+    if (sw>0&&sh>0) ctx.drawImage(image,sx,sy,sw,sh,sx,sy,sw,sh);
+    ctx.restore();
   };
-  for (let y = 0; y < steps; y++) for (let x = 0; x < steps; x++) {
-    const a = y*(steps+1)+x, b = a+1, c = a+steps+1, d = c+1;
+  for (let y = 0; y < rows.length-1; y++) for (let x = 0; x < columns.length-1; x++) {
+    const a = y*columns.length+x, b = a+1, c = a+columns.length, d = c+1;
     triangle(vertices[a],vertices[b],vertices[d]); triangle(vertices[a],vertices[d],vertices[c]);
   }
 }
