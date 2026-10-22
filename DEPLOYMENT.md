@@ -89,3 +89,10 @@ Print size check, 23 October 2026:
 - Added Copies → Check print size → Download test sheet. It generates a standalone PDF using the selected Letter/A4/long-bond/4×6 paper, horizontal and vertical 50 mm rulers and exact 1×1 / 2×2 outlines. The PDF requests PrintScaling None and explains Actual size / 100% printing. It does not alter portrait exports or store any printer compensation factor.
 - Test-sheet downloads remain available with zero photo quantities. The lazy module is precached with the PWA, and the chosen paper survives local draft recovery. Busy/error states use the existing app patterns.
 - Production build and 17 unit tests passed. Browser checks cover all paper downloads, zero-copy state, desktop visibility/scroller, 320/390px normal page flow, 44px action, offline download and paper recovery. Independent PDF parsing confirms MediaBoxes, ruler/square lengths and unclipped text; rendered 4×6 and Letter proofs were visually inspected. Physical printer output has not been measured.
+
+
+Zoom-out range correction, 23 October 2026:
+
+- Removed the editing-view lower limit of 100%. Zoom-out now reaches 75%, 50% and 25%, then disables at 25%; zoom-in returns through the same steps before continuing to 400%. Fit returns to the 100% fitted view. Pan clears and disables at or below Fit.
+- Adapted fitting-frame insets at tiny view sizes to avoid negative rectangle/mesh bounds. Help distinguishes view magnification from the separate exported-photo crop control.
+- Production/PWA build and 17 unit tests passed. Browser regression verifies the zoom sequence and limits, Fit, unchanged 600px PNG bytes/history, finite transform/warp frames and 320/390px layouts.

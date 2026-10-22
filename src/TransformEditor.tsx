@@ -82,8 +82,9 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
   const warpMode = layer === 'attire' && mode === 'warp';
   const brushMode = mode === 'erase' || mode === 'restore';
   const photoGeometry = assets ? compositionGeometry(assets.image, settings, box.width, box.height).photo : undefined;
-  const extent = layer === 'attire' ? Math.min(96,box.width-44,box.height-44) : 52;
-  let left = 22, top = 22, right = box.width - 22, bottom = box.height - 22;
+  const inset = Math.min(22,Math.max(0,(Math.min(box.width,box.height)-8)/2));
+  const extent = Math.max(4,Math.min(layer === 'attire' ? 96 : 52,box.width-2*inset,box.height-2*inset));
+  let left = inset, top = inset, right = box.width - inset, bottom = box.height - inset;
   if (layer === 'attire' && assets?.garment && assets.bounds) {
     const g = compositionGeometry(assets.image, settings, box.width, box.height, assets.garment).garment!;
     const b = assets.bounds, px = g.x + g.width / 2, py = g.y + g.height * .4;
@@ -92,16 +93,16 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
       const dx = g.x + x * g.width - px, dy = g.y + y * g.height - py;
       return [px + dx * Math.cos(angle) - dy * Math.sin(angle), py + dx * Math.sin(angle) + dy * Math.cos(angle)];
     });
-    left = Math.max(22, Math.min(box.width - extent - 22, Math.min(...points.map(p => p[0]))));
-    top = Math.max(22, Math.min(box.height - extent - 22, Math.min(...points.map(p => p[1]))));
-    right = Math.max(left + extent, Math.min(box.width - 22, Math.max(...points.map(p => p[0]))));
-    bottom = Math.max(top + extent, Math.min(box.height - 22, Math.max(...points.map(p => p[1]))));
+    left = Math.max(inset, Math.min(box.width - extent - inset, Math.min(...points.map(p => p[0]))));
+    top = Math.max(inset, Math.min(box.height - extent - inset, Math.min(...points.map(p => p[1]))));
+    right = Math.max(left + extent, Math.min(box.width - inset, Math.max(...points.map(p => p[0]))));
+    bottom = Math.max(top + extent, Math.min(box.height - inset, Math.max(...points.map(p => p[1]))));
   }
   const frame = { left, top, width: right - left, height: bottom - top };
   const warp = garmentGeometry ? settings.outfitWarp || createWarp(frame, garmentGeometry, settings.outfitRotation) : undefined;
   const warpPoints = warp && garmentGeometry ? Array.from({ length: 9 }, (_,i) => warpControl(warp,i,garmentGeometry,settings.outfitRotation)) : [];
   const pivot = garmentGeometry ? garmentPoint(.5,.4,garmentGeometry,settings.outfitRotation) : { x: box.width/2, y: box.height/2 };
-  const rotationDot = { x: (left+right)/2, y: Math.max(22,top-48) };
+  const rotationDot = { x: (left+right)/2, y: Math.max(inset,top-48) };
   function movedWarpPoint(original: OutfitWarp, index: number, dx: number, dy: number, garment: NonNullable<Gesture['garment']>, rotation: number) {
     const rect = root.current!.getBoundingClientRect();
     const pane = root.current!.closest('.portrait-area')?.getBoundingClientRect();
