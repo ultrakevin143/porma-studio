@@ -15,3 +15,8 @@ Libraries retain their own licenses. In particular, IMG.LY's background-removal 
 ## Avril Lavigne sample photograph
 
 `public/assets/avril-lavigne-sample.jpg` is **Avril Lavigne 2013 (cropped).jpg**, photograph © Glenn Francis, www.PacificProDigital.com, cropped by Wikimedia contributor Tym2412. Source: https://commons.wikimedia.org/wiki/File:Avril_Lavigne_2013_(cropped).jpg . Retrieved October 23, 2026. Used under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/ . The supplied JPG is unchanged from that source; the editor can further crop, adjust lighting, or composite clothing. Edited sample images are distributed under CC BY-SA 4.0. This license applies to the sample image and adaptations, not the application code or users' uploaded portraits. App Help links the source and license; sample PNG description metadata and PDF subject metadata retain the credit. The photograph is a demonstration asset; no endorsement is implied.
+
+
+## Generated ID-style sample
+
+`public/assets/avril-id-generated.png` was generated with the built-in image-generation tool on October 23, 2026 as a fictional studio portrait of Avril Lavigne. It uses no input photograph. The prompt requests a front-facing, square head-and-shoulders portrait, white background, charcoal blazer/ivory blouse and natural studio light, without any card, document, text or watermark. It is labeled AI-generated in the application and sample downloads. `branding/avril-2x2-example.png` is the application's 600×600 export. The previous Commons photograph above remains available only for compatible older local drafts.

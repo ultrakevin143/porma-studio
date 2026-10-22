@@ -12,7 +12,7 @@ type Corner = 'nw' | 'ne' | 'sw' | 'se';
 type Edge = 'n' | 'e' | 's' | 'w';
 type Control = 'move' | Corner | Edge | 'rotate' | 'brush' | `warp-${number}`;
 type Gesture = { id: number; x: number; y: number; width: number; frameWidth: number; frameHeight: number;
-  mode: Control; origin: PhotoSettings; target: HTMLButtonElement; garment?: { x: number; y: number; width: number; height: number }; warp?: OutfitWarp;
+  mode: Control; origin: PhotoSettings; target: HTMLButtonElement; garment?: { x: number; y: number; width: number; height: number }; warp?: OutfitWarp; photo?: { x: number; y: number; width: number; height: number };
   pivot: { x: number; y: number }; startAngle: number; brushPoints?: number[][]; radius?: number };
 const corners: Corner[] = ['nw', 'ne', 'sw', 'se'];
 const edges: Edge[] = ['n', 'e', 's', 'w'];
@@ -35,8 +35,8 @@ function alphaBounds(url: string) {
   return boundsCache.get(url)!;
 }
 
-export function TransformEditor({ source, settings, ratio, layer, mode = 'transform', brushSize = 18, resolution = 360, onChange, onBegin, onEnd, onCancel }: {
-  source: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number; resolution?: number;
+export function TransformEditor({ source, originalSource, settings, ratio, layer, mode = 'transform', brushSize = 18, resolution = 360, onChange, onBegin, onEnd, onCancel }: {
+  source: string; originalSource?: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number; resolution?: number;
   onChange: (patch: Partial<PhotoSettings>) => void; onBegin: () => void; onEnd: () => void; onCancel: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
   const [dragging, setDragging] = useState(false), [ready, setReady] = useState(false);
   const [box, setBox] = useState({ width: 240, height: 240 * ratio });
   const [brushCursor, setBrushCursor] = useState<{x:number;y:number} | null>(null);
-  const [assets, setAssets] = useState<{ image: HTMLImageElement; garment?: HTMLImageElement; bounds?: Awaited<ReturnType<typeof alphaBounds>> }>();
+  const [assets, setAssets] = useState<{ image: HTMLImageElement; restoreImage?: HTMLImageElement; garment?: HTMLImageElement; bounds?: Awaited<ReturnType<typeof alphaBounds>> }>();
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
     if (root.current) observer.observe(root.current);
@@ -55,11 +55,11 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     let disposed = false;
     const outfitUrl = `/assets/${settings.outfit}-template.png`;
     Promise.all([loadImage(source), settings.outfit !== 'original' ? loadImage(outfitUrl) : undefined,
-      settings.outfit !== 'original' ? alphaBounds(outfitUrl) : undefined]).then(([image, garment, bounds]) => {
-      if (!disposed) setAssets({ image, garment, bounds });
+      settings.outfit !== 'original' ? alphaBounds(outfitUrl) : undefined, originalSource ? loadImage(originalSource) : undefined]).then(([image, garment, bounds, restoreImage]) => {
+      if (!disposed) setAssets({ image, garment, bounds, restoreImage });
     }).catch(() => { if (!disposed) setAssets(undefined); });
     return () => { disposed = true; };
-  }, [source, settings.outfit]);
+  }, [source, originalSource, settings.outfit]);
   useEffect(() => {
     if (!assets) return;
     let disposed = false, frame = 0;
@@ -71,7 +71,7 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
         if (target.width !== resolution || target.height !== Math.round(resolution * ratio)) {
           target.width = resolution; target.height = Math.round(resolution * ratio);
         }
-        paintPhoto(target.getContext('2d')!, assets.image, assets.garment, settings, target.width, target.height);
+        paintPhoto(target.getContext('2d')!, assets.image, assets.garment, settings, target.width, target.height, false, assets.restoreImage);
         setReady(true);
       });
     });
@@ -80,7 +80,8 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
 
   const garmentGeometry = assets?.garment ? compositionGeometry(assets.image, settings, box.width, box.height, assets.garment).garment : undefined;
   const warpMode = layer === 'attire' && mode === 'warp';
-  const brushMode = layer === 'attire' && (mode === 'erase' || mode === 'restore');
+  const brushMode = mode === 'erase' || mode === 'restore';
+  const photoGeometry = assets ? compositionGeometry(assets.image, settings, box.width, box.height).photo : undefined;
   const extent = layer === 'attire' ? Math.min(96,box.width-44,box.height-44) : 52;
   let left = 22, top = 22, right = box.width - 22, bottom = box.height - 22;
   if (layer === 'attire' && assets?.garment && assets.bounds) {
@@ -115,13 +116,16 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     return moveWarpPoint(original,index,x-point.x,y-point.y,garment,rotation);
   }
   function addBrushPoint(active: Gesture, x: number, y: number) {
-    if (!active.garment || !active.brushPoints) return;
-    const point = garmentUV(x,y,active.garment,active.origin.outfitRotation,active.origin.outfitWarp);
+    if (!active.brushPoints || (layer === 'photo' ? !active.photo : !active.garment)) return;
+    const point = layer === 'photo'
+      ? { u:(x-active.photo!.x)/active.photo!.width, v:(y-active.photo!.y)/active.photo!.height }
+      : garmentUV(x,y,active.garment!,active.origin.outfitRotation,active.origin.outfitWarp);
     const p = [Math.max(-.2,Math.min(1.2,point.u)),Math.max(-.2,Math.min(1.2,point.v))];
     const last = active.brushPoints.at(-1);
     if (last && Math.hypot(p[0]-last[0],p[1]-last[1])<.001) return;
     if (active.brushPoints.length<4000) active.brushPoints.push(p);
-    onChange({ outfitErase: [...(active.origin.outfitErase || []), { points: active.brushPoints.map(p=>[...p]), radius:active.radius!, restore:mode==='restore' }] });
+    const field = layer === 'photo' ? 'photoErase' : 'outfitErase';
+    onChange({ [field]: [...(active.origin[field] || []), { points: active.brushPoints.map(p=>[...p]), radius:active.radius!, restore:mode==='restore' }] });
   }
 
   function finish(restore: boolean) {
@@ -150,9 +154,10 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     const clientPivot = { x: rootBox.x + pivot.x, y: rootBox.y + pivot.y };
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, width: box.width,
       frameWidth: frame.width, frameHeight: frame.height, mode, origin: { ...settings }, target: event.currentTarget,
-      garment: garmentGeometry, warp, pivot: clientPivot, startAngle: Math.atan2(event.clientY-clientPivot.y,event.clientX-clientPivot.x) };
-    if (mode === 'brush' && garmentGeometry) {
-      gesture.current.brushPoints = []; gesture.current.radius = brushSize/2/garmentGeometry.width;
+      garment: garmentGeometry, photo: photoGeometry, warp, pivot: clientPivot, startAngle: Math.atan2(event.clientY-clientPivot.y,event.clientX-clientPivot.x) };
+    const brushGeometry = layer === 'photo' ? photoGeometry : garmentGeometry;
+    if (mode === 'brush' && brushGeometry) {
+      gesture.current.brushPoints = []; gesture.current.radius = brushSize/2/brushGeometry.width;
       addBrushPoint(gesture.current,event.clientX-rootBox.x,event.clientY-rootBox.y);
     }
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true);
@@ -191,10 +196,12 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     if (event.key === 'Escape') { event.preventDefault(); finish(true); return; }
     if (brushMode && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      if (!garmentGeometry) return;
+      const geometry = layer === 'photo' ? photoGeometry : garmentGeometry;
+      if (!geometry) return;
       const point = brushCursor || {x:box.width/2,y:frame.top};
-      const uv = garmentUV(point.x,point.y,garmentGeometry,settings.outfitRotation,settings.outfitWarp);
-      onBegin(); onChange({ outfitErase:[...(settings.outfitErase||[]),{ points:[[uv.u,uv.v]],radius:brushSize/2/garmentGeometry.width,restore:mode==='restore' }] }); onEnd(); return;
+      const uv = layer === 'photo' ? {u:(point.x-geometry.x)/geometry.width,v:(point.y-geometry.y)/geometry.height} : garmentUV(point.x,point.y,geometry,settings.outfitRotation,settings.outfitWarp);
+      const field = layer === 'photo' ? 'photoErase' : 'outfitErase';
+      onBegin(); onChange({ [field]:[...(settings[field]||[]),{ points:[[uv.u,uv.v]],radius:brushSize/2/geometry.width,restore:mode==='restore' }] }); onEnd(); return;
     }
     const step = event.shiftKey ? 5 : 1;
     const direction = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
@@ -210,9 +217,9 @@ export function TransformEditor({ source, settings, ratio, layer, mode = 'transf
     } else onChange(control === 'move' ? moveLayer(layer, settings, direction[0], direction[1]) : resizeLayer(layer, settings, 1+(direction[0]+direction[1])/100));
   }
   const pointerEvents = { onPointerMove: drag, onPointerUp: () => finish(false), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
-  return <div ref={root} data-fit-mode={layer === 'attire' ? mode : undefined} className={`transform-editor ${dragging ? 'is-transforming' : ''}`}>
+  return <div ref={root} data-fit-mode={layer === 'attire' || brushMode ? mode : undefined} className={`transform-editor ${dragging ? 'is-transforming' : ''}`}>
     <button type="button" className={`outfit-drag-surface ${dragging ? 'is-dragging' : ''}${brushMode ? ' brush-surface' : ''}`}
-      aria-label={brushMode ? `${mode === 'erase' ? 'Erase' : 'Restore'} attire on photo. Drag to brush, or position with arrow keys and press Space.` : `Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
+      aria-label={brushMode ? `${mode === 'erase' ? 'Erase' : 'Restore'} ${layer === 'photo' ? 'photo pixels' : 'attire on photo'}. Drag to brush, or position with arrow keys and press Space.` : `Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
       aria-describedby="outfit-drag-hint" onPointerDown={event => start(event, brushMode ? 'brush' : 'move')} {...pointerEvents} onPointerLeave={()=>{if(!gesture.current)setBrushCursor(null)}} onKeyDown={event => key(event)}>
       <canvas ref={canvas} aria-hidden="true" style={{ opacity: ready ? 1 : 0 }} />
     </button>

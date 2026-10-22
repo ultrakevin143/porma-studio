@@ -12,9 +12,9 @@ async function drag(p,target,dx,dy){const b=await target.boundingBox();await p.m
 try{
  const context=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block'}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await saved(p);await ready(p);
  assert.ok(await p.locator('.preview-title').innerText().then(t=>t.includes('Avril Lavigne')));
- const sample=await png(p,'sample');assert.ok(sample.includes(Buffer.from('Glenn Francis')));assert.ok(sample.includes(Buffer.from('CC BY-SA 4.0')));
+ const sample=await png(p,'sample');assert.ok(sample.includes(Buffer.from('AI-generated demonstration')));assert.ok(!sample.includes(Buffer.from('Glenn Francis')));
  // Uploaded portrait: persist the actual blob, not a session-only URL.
- await p.getByLabel('Upload portrait').setInputFiles('public/assets/demo-portrait.png');await saved(p);
+ await p.getByLabel('Upload portrait').setInputFiles('public/assets/demo-portrait.png');await p.waitForFunction(()=>document.querySelector('.preview-title')?.textContent.includes('demo-portrait.png'));await saved(p);
  await p.getByRole('tab',{name:'Attire',exact:true}).click();await p.getByRole('button',{name:/Suit & tie/}).click();await p.getByRole('button',{name:'Warp',exact:true}).click();await ready(p);
  await drag(p,p.getByRole('button',{name:'Warp collar center point'}),8,10);
  await p.getByRole('button',{name:'Erase',exact:true}).click();await drag(p,p.locator('.brush-surface'),18,0);

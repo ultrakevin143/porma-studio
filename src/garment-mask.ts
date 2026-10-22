@@ -1,12 +1,12 @@
 import type { EraseStroke } from './photo';
 type Source = HTMLImageElement | ImageBitmap;
 type MaskCanvas = HTMLCanvasElement | OffscreenCanvas;
-const cache: { source: Source; strokes: EraseStroke[]; size: number; canvas: MaskCanvas }[] = [];
+const cache: { source: Source; restoreSource: Source; strokes: EraseStroke[]; size: number; canvas: MaskCanvas }[] = [];
 
-export function maskedGarment(source: Source, strokes: EraseStroke[], outputWidth: number): Source | MaskCanvas {
+export function maskedImage(source: Source, strokes: EraseStroke[], outputWidth: number, restoreSource: Source = source): Source | MaskCanvas {
   if (!strokes?.length) return source;
   const size = Math.min(source.width, Math.max(512, Math.ceil(outputWidth * 2)));
-  const match = cache.find(item => item.source === source && item.strokes === strokes && item.size === size);
+  const match = cache.find(item => item.source === source && item.restoreSource === restoreSource && item.strokes === strokes && item.size === size);
   if (match) return match.canvas;
   const canvas: MaskCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, Math.round(size*source.height/source.width)) : document.createElement('canvas');
   canvas.width = size; canvas.height = Math.round(size*source.height/source.width);
@@ -17,7 +17,7 @@ export function maskedGarment(source: Source, strokes: EraseStroke[], outputWidt
     const radius = stroke.radius * canvas.width;
     ctx.save(); ctx.beginPath();
     if (stroke.restore) {
-      // Clip to a union of brush stamps, then restore the original fabric only.
+      // Clip to a union of brush stamps, then restore only pixels from the specified original layer.
       for (let i = 0; i < stroke.points.length; i++) {
         const a = stroke.points[Math.max(0,i-1)], b = stroke.points[i];
         const length = Math.hypot((b[0]-a[0])*canvas.width,(b[1]-a[1])*canvas.height);
@@ -28,7 +28,7 @@ export function maskedGarment(source: Source, strokes: EraseStroke[], outputWidt
         }
       }
       ctx.clip(); ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      ctx.drawImage(restoreSource,0,0,canvas.width,canvas.height);
     } else {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.lineWidth = radius*2; ctx.lineCap = ctx.lineJoin = 'round';
@@ -39,7 +39,9 @@ export function maskedGarment(source: Source, strokes: EraseStroke[], outputWidt
     }
     ctx.restore();
   }
-  cache.push({ source, strokes, size, canvas });
+  cache.push({ source, restoreSource, strokes, size, canvas });
   while (cache.length>3) cache.shift();
   return canvas;
 }
+
+export const maskedGarment = maskedImage;

@@ -113,3 +113,4 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 @media(max-width:760px){.view-controls button{height:44px;min-width:44px}.draft-footer{align-items:center}.draft-footer .text-button{font-size:11px;min-height:36px}}
 @media(min-width:901px) and (max-height:480px){.view-stage .editor-viewport{height:240px}}
 @media(min-width:901px) and (max-height:680px){.view-controls{padding-block:2px}.view-controls button{height:32px}}
+.photo-cleanup-tools .fit-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cleanup-entry{margin-top:18px}.photo-cleanup-settings .section-heading{margin-top:18px}

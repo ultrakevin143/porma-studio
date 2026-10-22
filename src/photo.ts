@@ -4,7 +4,7 @@ export type OutfitWarp = { origin: number[]; axisX: number[]; axisY: number[]; o
 export type EraseStroke = { points: number[][]; radius: number; restore: boolean };
 export type PhotoSettings = {
   zoom: number; x: number; y: number; brightness: number; naturalLight: number; warmth: number;
-  background: string; outfit: 'original' | 'suit' | 'blazer' | 'tuxedo-men' | 'tuxedo-women';
+  photoErase: EraseStroke[]; background: string; outfit: 'original' | 'suit' | 'blazer' | 'tuxedo-men' | 'tuxedo-women';
   outfitY: number; outfitX: number; outfitScale: number; outfitRotation: number; outfitAspect: number; outfitWarp: OutfitWarp | null; outfitErase: EraseStroke[];
   nameEnabled: boolean; name: string;
 };
@@ -20,12 +20,13 @@ export function loadImage(url: string) {
 }
 export function forgetImage(url: string) { imageCache.delete(url); }
 
-export async function renderPhoto(source: string, settings: PhotoSettings, width: number, height: number, original = false) {
+export async function renderPhoto(source: string, settings: PhotoSettings, width: number, height: number, original = false, originalSource?: string) {
   const image = await loadImage(source);
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d')!;
   const garment = !original && settings.outfit !== 'original' ? await loadImage(`/assets/${settings.outfit}-template.png`) : undefined;
-  paintPhoto(ctx, image, garment, settings, width, height, original);
+  const restoreImage = !original && originalSource && settings.photoErase?.some(stroke => stroke.restore) ? await loadImage(originalSource) : undefined;
+  paintPhoto(ctx, image, garment, settings, width, height, original, restoreImage);
   return canvas;
 }

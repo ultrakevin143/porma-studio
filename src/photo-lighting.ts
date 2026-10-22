@@ -1,7 +1,7 @@
 import { enhancePixels } from './lighting.mjs';
 import type { PhotoSettings } from './photo';
 
-type ImageSource = HTMLImageElement | ImageBitmap;
+type ImageSource = HTMLImageElement | ImageBitmap | HTMLCanvasElement | OffscreenCanvas;
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const cache: {image:ImageSource;key:string;canvas:Canvas}[]=[];

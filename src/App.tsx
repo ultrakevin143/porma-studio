@@ -18,7 +18,7 @@ import { stretchOutfit } from './transform.mjs';
 type PaperId = keyof typeof PAPERS;
 type Counts = Record<string, number>;
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-const DEFAULT_PHOTO: PhotoSettings = { zoom: 1, x: 0, y: 0, brightness:100, naturalLight: 0, warmth: 0, background: '#ffffff', outfit: 'original', outfitY: 26, outfitX: 0, outfitScale: 112, outfitRotation: 0, outfitAspect: 1, outfitWarp: null, outfitErase: [], nameEnabled: false, name: '' };
+const DEFAULT_PHOTO: PhotoSettings = { zoom: 1, x: 0, y: 0, brightness:100, naturalLight: 0, warmth: 0, background: '#ffffff', outfit: 'original', outfitY: 26, outfitX: 0, outfitScale: 112, outfitRotation: 0, outfitAspect: 1, outfitWarp: null, outfitErase: [], photoErase: [], nameEnabled: false, name: '' };
 const OUTFITS = [
   { id: 'original', title: 'Keep original', detail: 'Your own clothing', image: null },
   { id: 'suit', title: 'Suit & tie', detail: 'Navy jacket, white shirt', image: '/assets/suit-template.png' },
@@ -37,11 +37,13 @@ export default function App() {
   const { settings, setSettings, resetSettings, begin, end, cancel, undo, redo, canUndo, canRedo, isEditing } = usePhotoHistory({ ...DEFAULT_PHOTO });
   const [fitMode, setFitMode] = useState<'transform' | 'warp' | 'erase' | 'restore'>('transform');
   const [brushSize, setBrushSize] = useState(18);
+  const [photoMode, setPhotoMode] = useState<'transform'|'erase'|'restore'>('transform');
+  const [cleanupOpen, setCleanupOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(true);
-  const [assetKey, setAssetKey] = useState('sample-avril-v1');
-  const [source, setSource] = useState('/assets/avril-lavigne-sample.jpg');
-  const [originalSource, setOriginalSource] = useState('/assets/avril-lavigne-sample.jpg');
-  const [fileName, setFileName] = useState('Avril Lavigne · sample photo');
+  const [assetKey, setAssetKey] = useState('sample-avril-generated-v2');
+  const [source, setSource] = useState('/assets/avril-id-generated.png');
+  const [originalSource, setOriginalSource] = useState('/assets/avril-id-generated.png');
+  const [fileName, setFileName] = useState('Avril Lavigne · AI-generated demo');
   const [isDemo, setIsDemo] = useState(true);
   const [cutout, setCutout] = useState(false);
   const [tab, setTab] = useState('photo');
@@ -74,7 +76,7 @@ export default function App() {
   const removalSequence = useRef(0);
   const removalTask = useRef<{ worker: Worker; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const restoreDraft = useCallback((draft: StoredDraft) => {
-    const original = draft.originalBlob ? URL.createObjectURL(draft.originalBlob) : '/assets/avril-lavigne-sample.jpg';
+    const original = draft.originalBlob ? URL.createObjectURL(draft.originalBlob) : draft.assetKey === 'sample-avril-v1' ? '/assets/avril-lavigne-sample.jpg' : '/assets/avril-id-generated.png';
     const current = draft.sourceBlob ? URL.createObjectURL(draft.sourceBlob) : original;
     objectUrls.current = [...new Set([original, current])].filter(url => url.startsWith('blob:'));
     setAssetKey(draft.assetKey); setSource(current); setOriginalSource(original); setFileName(draft.fileName); setIsDemo(draft.isDemo); setCutout(draft.cutout);
@@ -93,6 +95,8 @@ export default function App() {
   const update = <K extends keyof PhotoSettings>(key: K, value: PhotoSettings[K]) => setSettings(s => ({ ...s, [key]: value }));
   const transform = useCallback((patch: Partial<PhotoSettings>) => setSettings(s => ({ ...s, ...patch })), [setSettings]);
   const activeLayer = settings.outfit !== 'original' && tab === 'attire' ? 'attire' : 'photo';
+  const legacySample = assetKey === 'sample-avril-v1';
+  const sampleCredit = legacySample ? SAMPLE_CREDIT : 'AI-generated demonstration portrait of Avril Lavigne for Porma Studio. Fictional studio image; not an official ID photo.';
   const selectedOutfit = OUTFITS.find(outfit => outfit.id === settings.outfit)!;
   const canTransform = (tab === 'photo' || tab === 'attire') && !showOriginal && !busy;
   useEffect(() => {
@@ -125,7 +129,7 @@ export default function App() {
       const fallback = () => {
       const promises = PHOTO_SIZES.map(async size => {
         // Screen previews stay light; exports independently render at 300 PPI.
-        const canvas = await renderPhoto(source, settings, 360, Math.round(360 * size.height / size.width));
+        const canvas = await renderPhoto(source, settings, 360, Math.round(360 * size.height / size.width), false, originalSource);
         return [size.id, canvas.toDataURL('image/jpeg', .9)] as const;
       });
       Promise.all(promises).then(entries => { if (!disposed) { setPreviews(Object.fromEntries(entries)); setRendering(false); } }).catch(e => { if (!disposed) { setError(e.message); setRendering(false); } });
@@ -143,11 +147,11 @@ export default function App() {
           worker?.terminate();
         };
         worker.onerror = () => { worker?.terminate(); if (!disposed) fallback(); };
-        worker.postMessage({ source, settings });
+        worker.postMessage({ source, settings, originalSource });
       } else fallback();
     }, 60);
     return () => { disposed = true; clearTimeout(timeout); worker?.terminate(); };
-  }, [settings, source]);
+  }, [settings, source, originalSource]);
   useEffect(() => {
     let disposed = false;
     if (showOriginal) renderPhoto(originalSource, settings, 360, Math.round(360 * selectedSize.height / selectedSize.width), true).then(canvas => { if (!disposed) setComparison(canvas.toDataURL('image/jpeg', .9)); }).catch(() => { if (!disposed) setShowOriginal(false); });
@@ -177,7 +181,7 @@ export default function App() {
       objectUrls.current = [url];
       setAssetKey(crypto.randomUUID()); setSource(url); setOriginalSource(url); setFileName(file.name); setIsDemo(false); setCutout(false);
       resetSettings({ ...DEFAULT_PHOTO, name: settings.name, nameEnabled: settings.nameEnabled });
-      setShowOriginal(false); setTab('photo'); setCatalogOpen(true); setFitMode('transform');
+      setShowOriginal(false); setTab('photo'); setCatalogOpen(true); setFitMode('transform'); setPhotoMode('transform'); setCleanupOpen(false);
       setNotice(image.width < 600 || image.height < 600 ? 'Photo loaded. A higher-resolution image will give sharper large prints.' : 'Photo loaded. Your image stays on this device.');
     } catch (e) { forgetImage(url); URL.revokeObjectURL(url); setError((e as Error).message); }
     if (fileInput.current) fileInput.current.value = '';
@@ -234,11 +238,11 @@ export default function App() {
       await document.fonts.ready;
       const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF({ unit: 'mm', format: [paper.width, paper.height], orientation: 'portrait', compress: true });
-      pdf.setProperties({ title: 'Porma Studio print sheet', subject: 'Print at actual size (100%) on the matching paper size.' + (isDemo ? ' ' + SAMPLE_CREDIT : '') });
+      pdf.setProperties({ title: 'Porma Studio print sheet', subject: 'Print at actual size (100%) on the matching paper size.' + (isDemo ? ' ' + sampleCredit : '') });
       pdf.viewerPreferences({ PrintScaling: 'None' });
       const rendered = new Map<string, string>();
       for (const size of PHOTO_SIZES.filter(s => counts[s.id] > 0)) {
-        const canvas = await renderPhoto(source, settings, Math.round(size.width / 25.4 * 300), Math.round(size.height / 25.4 * 300));
+        const canvas = await renderPhoto(source, settings, Math.round(size.width / 25.4 * 300), Math.round(size.height / 25.4 * 300), false, originalSource);
         rendered.set(size.id, canvas.toDataURL('image/png'));
       }
       pages.forEach((page, index) => {
@@ -257,9 +261,9 @@ export default function App() {
     setBusy('photo'); setError('');
     try {
       await document.fonts.ready;
-      const canvas = await renderPhoto(source, settings, Math.round(selectedSize.width / 25.4 * 300), Math.round(selectedSize.height / 25.4 * 300));
+      const canvas = await renderPhoto(source, settings, Math.round(selectedSize.width / 25.4 * 300), Math.round(selectedSize.height / 25.4 * 300), false, originalSource);
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(), 'image/png'));
-      saveFile(isDemo ? await creditSamplePng(blob) : blob, `porma-${isDemo ? 'sample-' : ''}${selectedSize.id}.png`); setNotice('Photo downloaded at 300 pixels per inch.');
+      saveFile(isDemo ? await creditSamplePng(blob, sampleCredit) : blob, `porma-${isDemo ? 'sample-' : ''}${selectedSize.id}.png`); setNotice('Photo downloaded at 300 pixels per inch.');
     } catch { setError('The photo could not be downloaded. Please try again.'); }
     finally { setBusy(''); }
   }
@@ -297,6 +301,10 @@ export default function App() {
                   <UploadSimple size={24} /><button disabled={!!busy || !draft.ready} onClick={() => fileInput.current?.click()}>Drop a photo or browse</button><span>JPG, PNG or WebP, up to 20 MB</span>
                 </div>
                 <p className="hint">Face forward with your head and shoulders visible. Use even lighting.</p>
+                {isDemo && legacySample && <button className="text-button" disabled={!!busy} onClick={() => {
+                  for (const url of objectUrls.current) { forgetImage(url); URL.revokeObjectURL(url); } objectUrls.current=[];
+                  setAssetKey('sample-avril-generated-v2'); setSource('/assets/avril-id-generated.png'); setOriginalSource('/assets/avril-id-generated.png'); setFileName('Avril Lavigne · AI-generated demo'); setCutout(false); resetSettings({...DEFAULT_PHOTO}); setPhotoMode('transform'); setCleanupOpen(false); setShowOriginal(false); setCatalogOpen(true);
+                }}>Try generated ID sample</button>}
                 <SectionHeading action={<button className="text-button" disabled={!!busy} onClick={() => { setSettings(s => ({ ...s, zoom: 1, x: 0, y: 0 })); setNotice('Photo adjustments reset.'); }}>Reset</button>}>Framing</SectionHeading>
                 <Range label="Zoom" value={settings.zoom} min={.5} max={2.5} step={.01} suffix="×" onChange={v => update('zoom', v)} />
                 <Range label="Horizontal position" value={settings.x} min={-40} max={40} onChange={v => update('x', v)} />
@@ -309,7 +317,10 @@ export default function App() {
                   <Range label="Brightness" value={settings.brightness} min={70} max={130} suffix="%" onChange={v => update('brightness',v)} />
                   <Range label="Warmth" value={settings.warmth} min={-20} max={20} onChange={v => update('warmth',v)} />
                 </section>
-                <details><summary>Background</summary><div className="details-content"><button className="button secondary full" disabled={!!busy || cutout || offline} onClick={removeBackground}><FrameCorners size={17} />{cutout ? 'Background removed' : 'Remove background'}</button><p className="hint">Processes on your device. The first use downloads a model and may take a minute.</p><div className="swatches" aria-label="Background color">{[['#ffffff', 'White'], ['#dcebf4', 'Pale blue'], ['#e7e9e8', 'Light gray']].map(([color, name]) => <button key={color} disabled={!cutout || !!busy} className={settings.background === color ? 'selected' : ''} aria-label={`${name} background`} aria-pressed={settings.background === color} onClick={() => update('background', color)} style={{ background: color }}>{settings.background === color && <Check size={17} color="#1d3028" />}</button>)}</div>{!cutout && <p className="hint">Remove the background to enable color changes.</p>}{cutout && <button className="text-button" disabled={!!busy} onClick={restoreBackground}>Restore original background</button>}</div></details>
+                <details><summary>Background</summary><div className="details-content"><button className="button secondary full" disabled={!!busy || cutout || offline} onClick={removeBackground}><FrameCorners size={17} />{cutout ? 'Background removed' : 'Remove background'}</button><p className="hint">Processes on your device. The first use downloads a model and may take a minute.</p><div className="swatches" aria-label="Background color">{[['#ffffff', 'White'], ['#dcebf4', 'Pale blue'], ['#e7e9e8', 'Light gray']].map(([color, name]) => <button key={color} disabled={(!cutout && !settings.photoErase.length) || !!busy} className={settings.background === color ? 'selected' : ''} aria-label={`${name} background`} aria-pressed={settings.background === color} onClick={() => update('background', color)} style={{ background: color }}>{settings.background === color && <Check size={17} color="#1d3028" />}</button>)}</div>{!cutout && <p className="hint">Remove the background or erase an edge to enable color changes.</p>}{cutout && <button className="text-button" disabled={!!busy} onClick={restoreBackground}>Restore original background</button>}
+                  <button className="button secondary full cleanup-entry" disabled={!!busy} onClick={() => { setCleanupOpen(true); setPhotoMode('erase'); setShowOriginal(false); }}><Eraser size={16} />Clean up photo edges</button>
+                  {cleanupOpen && <section className="photo-cleanup-settings" aria-label="Photo edge cleanup"><SectionHeading>Edge cleanup</SectionHeading><Range label="Photo brush size" value={brushSize} min={6} max={56} step={2} suffix=" px" onChange={setBrushSize} /><p className="hint">Erase leftover background near hair or shoulders. Restore brings pixels back from your original photo, including anything the background tool removed. Zoom in for precise edges.</p><button className="text-button" disabled={!settings.photoErase.length || !!busy} onClick={() => update('photoErase',[])}>Reset photo cleanup</button></section>}
+                </div></details>
               </Tabs.Content>
               <Tabs.Content value="attire">
                 {catalogOpen ? <>
@@ -346,19 +357,24 @@ export default function App() {
           <div className="inspector-foot draft-footer"><div><ShieldCheck size={15} /><span role="status">{draft.status}</span></div><button className="text-button" disabled={!draft.ready || !!busy} onClick={() => void draft.clear()}>Delete saved draft</button></div>
         </aside>
         <section className="portrait-area" aria-label="Photo preview">
-          <div className="pane-heading"><span className="preview-title" title={fileName}>Photo preview<small>{isDemo ? 'Avril Lavigne · sample' : fileName}</small></span><div className="history-controls" aria-label="Photo editing controls"><button className="icon-button" aria-label="Undo photo adjustment" title="Undo (Ctrl/⌘ Z)" disabled={!canUndo || !!busy} onClick={undo}><ArrowCounterClockwise size={17} /></button><button className="icon-button" aria-label="Redo photo adjustment" title="Redo (Ctrl/⌘ Shift Z)" disabled={!canRedo || !!busy} onClick={redo}><ArrowClockwise size={17} /></button><button className="icon-button" aria-label="Toggle face framing guides" aria-pressed={guides} onClick={() => setGuides(v => !v)}><FrameCorners size={19} /></button></div></div>
+          <div className="pane-heading"><span className="preview-title" title={fileName}>Photo preview<small>{isDemo ? legacySample ? 'Avril Lavigne · sample' : 'Avril Lavigne · AI demo' : fileName}</small></span><div className="history-controls" aria-label="Photo editing controls"><button className="icon-button" aria-label="Undo photo adjustment" title="Undo (Ctrl/⌘ Z)" disabled={!canUndo || !!busy} onClick={undo}><ArrowCounterClockwise size={17} /></button><button className="icon-button" aria-label="Redo photo adjustment" title="Redo (Ctrl/⌘ Shift Z)" disabled={!canRedo || !!busy} onClick={redo}><ArrowClockwise size={17} /></button><button className="icon-button" aria-label="Toggle face framing guides" aria-pressed={guides} onClick={() => setGuides(v => !v)}><FrameCorners size={19} /></button></div></div>
           {tab === 'attire' && settings.outfit !== 'original' && fitTools}
+          {tab === 'photo' && cleanupOpen && <div className="fit-tools photo-cleanup-tools" aria-label="Photo edge tools"><div className="fit-tool-grid">
+            <button aria-pressed={photoMode === 'transform'} disabled={!!busy} onClick={() => setPhotoMode('transform')}><ArrowsOutSimple size={16} />Move photo</button>
+            <button aria-pressed={photoMode === 'erase'} disabled={!!busy} onClick={() => { setPhotoMode('erase'); setShowOriginal(false); }}><Eraser size={16} />Erase edge</button>
+            <button aria-pressed={photoMode === 'restore'} disabled={!!busy} onClick={() => { setPhotoMode('restore'); setShowOriginal(false); }}><PaintBrush size={16} />Restore photo</button>
+          </div></div>}
           <EditorViewport key={`${source}-${previewSize}`} ratio={selectedSize.height / selectedSize.width}>{resolution => <div className={`portrait-image ${rendering ? 'updating' : ''}`} style={{ aspectRatio: `${selectedSize.width} / ${selectedSize.height}`, '--photo-ratio': selectedSize.height / selectedSize.width } as CSSProperties}>
-              {previews[previewSize] ? <img src={showOriginal && comparison ? comparison : previews[previewSize]} alt={isDemo ? 'Avril Lavigne sample portrait showing current edits' : 'Your portrait with current edits'} draggable={false} /> : <div className="photo-skeleton" aria-label="Preparing photo preview" />}
+              {previews[previewSize] ? <img src={showOriginal && comparison ? comparison : previews[previewSize]} alt={isDemo ? legacySample ? 'Avril Lavigne sample photograph showing current edits' : 'Avril Lavigne AI-generated demo portrait showing current edits' : 'Your portrait with current edits'} draggable={false} /> : <div className="photo-skeleton" aria-label="Preparing photo preview" />}
               {guides && <div className="face-guides" aria-hidden="true"><div className="head-guide" /><span className="eye-guide" /><span className="chin-guide" /></div>}
-              {canTransform && <TransformEditor key={`${source}-${previewSize}-${settings.outfit}-${activeLayer}-${activeLayer === 'attire' ? fitMode : 'transform'}`} source={source} settings={settings} ratio={selectedSize.height / selectedSize.width} layer={activeLayer} mode={activeLayer === 'attire' ? fitMode : 'transform'} brushSize={brushSize} resolution={resolution} onChange={transform} onBegin={begin} onEnd={end} onCancel={cancel} />}
+              {canTransform && <TransformEditor key={`${source}-${previewSize}-${settings.outfit}-${activeLayer}-${activeLayer === 'attire' ? fitMode : tab === 'photo' ? photoMode : 'transform'}`} source={source} originalSource={originalSource} settings={settings} ratio={selectedSize.height / selectedSize.width} layer={activeLayer} mode={activeLayer === 'attire' ? fitMode : tab === 'photo' ? photoMode : 'transform'} brushSize={brushSize} resolution={resolution} onChange={transform} onBegin={begin} onEnd={end} onCancel={cancel} />}
             </div>}
           </EditorViewport>
-          {canTransform && <p className="outfit-drag-hint" id="outfit-drag-hint"><ArrowsOutSimple size={14} />{activeLayer === 'attire' && fitMode === 'warp' ? 'Drag a grid dot to reshape the clothing.' : activeLayer === 'attire' && (fitMode === 'erase' || fitMode === 'restore') ? `${fitMode === 'erase' ? 'Erase' : 'Restore'} clothing with the brush. Undo works too.` : `Drag ${activeLayer} to move. Pull a dot to resize.`}</p>}
+          {canTransform && <p className="outfit-drag-hint" id="outfit-drag-hint"><ArrowsOutSimple size={14} />{tab === 'photo' && photoMode !== 'transform' ? `${photoMode === 'erase' ? 'Erase photo edges' : 'Restore original pixels'} with the brush. Undo works too.` : activeLayer === 'attire' && fitMode === 'warp' ? 'Drag a grid dot to reshape the clothing.' : activeLayer === 'attire' && (fitMode === 'erase' || fitMode === 'restore') ? `${fitMode === 'erase' ? 'Erase' : 'Restore'} clothing with the brush. Undo works too.` : `Drag ${activeLayer} to move. Pull a dot to resize.`}</p>}
           <div className="preview-footer"><div className="preview-size-switch" aria-label="Preview photo size">{PHOTO_SIZES.map(s => <button key={s.id} aria-pressed={previewSize === s.id} onClick={() => setPreviewSize(s.id)}>{s.name}</button>)}</div>
 
           <div className="photo-actions"><button className="button ghost" aria-pressed={showOriginal} title={showOriginal ? 'Show edited' : 'Compare original'} onClick={() => setShowOriginal(v => !v)}><ArrowsOutSimple size={16} />{showOriginal ? 'Show edited' : 'Compare original'}</button><button className="button ghost" title="Save photo" disabled={!!busy || rendering} onClick={exportPhoto}><DownloadSimple size={16} /> Save photo</button></div></div>
-          <div className="photo-caption"><span className="file-name">{fileName}</span>{isDemo && <small>Avril Lavigne sample. Photo credit in Help.</small>}</div>
+          <div className="photo-caption"><span className="file-name">{fileName}</span>{isDemo && <small>Avril Lavigne demo. Image details in Help.</small>}</div>
         </section>
         <section className="sheet-area" aria-label="Print sheet preview">
           <div className="pane-heading"><span>Print sheet</span><span className="count-badge">{total} pcs</span></div>
@@ -378,6 +394,6 @@ export default function App() {
       {busy === 'background' && <div className="processing"><div className="processing-shimmer" /><strong>Removing background on your device</strong><p role="status">{progress}</p><button className="button secondary" onClick={cancelBackground}>Cancel removal</button></div>}
       <div className={`toast ${notice ? 'visible' : ''}`} role="status" aria-live="polite">{notice && <><CheckCircle size={18} /><span>{notice}</span></>}</div>
     </main>
-    <dialog ref={help} className="help-dialog"><div className="dialog-header"><h2>A better photo, a better print.</h2><button className="icon-button" aria-label="Close help" onClick={() => help.current?.close()}><X size={20} /></button></div><div className="help-body"><h3>Start with a clear portrait</h3><p>Face the camera straight on. Include your full head and shoulders, use even lighting, and avoid filters. Adjust the crop for each photo format using the preview buttons.</p><h3>Work close up</h3><p>Use the view zoom buttons for up to 400% magnification. Select Pan to move around, then turn Pan off to adjust clothing or erase. Fit returns to the full photo. View zoom does not change your printed crop or image dimensions.</p><h3>Keep the outfit natural</h3><p>Clothing templates need a little fitting. Move the collar below the chin and adjust the width to your shoulders. Review long hair and the neckline before printing.</p><h3>Get the print size right</h3><p>Download the PDF. Choose the same paper size in your printer settings and select Actual size or 100%. Turn off Fit to page and browser headers or footers. Measure one test photo before printing a batch.</p><h3>Passport-style is a size preset</h3><p>The 35 × 45 mm preset is for general photo layouts. Official passport and visa rules vary, and may prohibit clothing edits or background changes. Check the issuing authority before using an edited image.</p><h3>Install Porma Studio</h3><p>In a supported browser, use Install app or your browser’s install menu. On iPhone or iPad, open in Safari and choose Share, then Add to Home Screen. Editing and PDF downloads work offline after the app has cached; first-time background removal needs an internet connection to download its model.</p><h3>Sample photo credit</h3><p>Avril Lavigne photo © Glenn Francis, www.PacificProDigital.com. <a href="https://commons.wikimedia.org/wiki/File:Avril_Lavigne_2013_(cropped).jpg" target="_blank" rel="noreferrer">Source on Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Cropped by Tym2412; the editor can apply further crop, lighting and clothing changes. Edited sample images are shared under the same license. Sample download metadata includes this credit.</p><h3>Your photo stays here</h3><p>Portraits are processed in your browser. One draft, including your photo, edits and print settings, is saved in this browser on this device and restored when you return. Delete saved draft removes the stored copy; your next edit starts saving again. Browser storage can be cleared or unavailable, so download important work. No portrait is sent to a server. Theme preferences and app assets are also stored locally.</p></div><button className="button primary full" onClick={() => help.current?.close()}>Got it</button></dialog>
+    <dialog ref={help} className="help-dialog"><div className="dialog-header"><h2>A better photo, a better print.</h2><button className="icon-button" aria-label="Close help" onClick={() => help.current?.close()}><X size={20} /></button></div><div className="help-body"><h3>Start with a clear portrait</h3><p>Face the camera straight on. Include your full head and shoulders, use even lighting, and avoid filters. Adjust the crop for each photo format using the preview buttons.</p><h3>Clean up photo edges</h3><p>Under Photo → Background, choose Clean up photo edges. Erase reveals the selected background color; Restore paints pixels from your original image back into the photo. This can recover hair or ears removed by the background tool. Reset photo cleanup removes manual strokes only. Clothing uses its own separate brush under Attire.</p><h3>Work close up</h3><p>Use the view zoom buttons for up to 400% magnification. Select Pan to move around, then turn Pan off to adjust clothing or erase. Fit returns to the full photo. View zoom does not change your printed crop or image dimensions.</p><h3>Keep the outfit natural</h3><p>Clothing templates need a little fitting. Move the collar below the chin and adjust the width to your shoulders. Review long hair and the neckline before printing.</p><h3>Get the print size right</h3><p>Download the PDF. Choose the same paper size in your printer settings and select Actual size or 100%. Turn off Fit to page and browser headers or footers. Measure one test photo before printing a batch.</p><h3>Passport-style is a size preset</h3><p>The 35 × 45 mm preset is for general photo layouts. Official passport and visa rules vary, and may prohibit clothing edits or background changes. Check the issuing authority before using an edited image.</p><h3>Install Porma Studio</h3><p>In a supported browser, use Install app or your browser’s install menu. On iPhone or iPad, open in Safari and choose Share, then Add to Home Screen. Editing and PDF downloads work offline after the app has cached; first-time background removal needs an internet connection to download its model.</p><h3>Example image</h3><p>The default square portrait of Avril Lavigne is AI-generated for demonstration. It is not an authentic studio photo or an official ID. Your uploaded photo keeps its own identity and edits.</p><h3>Previous sample photo credit</h3><p>Avril Lavigne photo © Glenn Francis, www.PacificProDigital.com. <a href="https://commons.wikimedia.org/wiki/File:Avril_Lavigne_2013_(cropped).jpg" target="_blank" rel="noreferrer">Source on Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Cropped by Tym2412; the editor can apply further crop, lighting and clothing changes. Edited sample images are shared under the same license. Sample download metadata includes this credit.</p><h3>Your photo stays here</h3><p>Portraits are processed in your browser. One draft, including your photo, edits and print settings, is saved in this browser on this device and restored when you return. Delete saved draft removes the stored copy; your next edit starts saving again. Browser storage can be cleared or unavailable, so download important work. No portrait is sent to a server. Theme preferences and app assets are also stored locally.</p></div><button className="button primary full" onClick={() => help.current?.close()}>Got it</button></dialog>
   </>;
 }

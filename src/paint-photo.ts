@@ -1,18 +1,19 @@
 import { compositionGeometry } from './composition.mjs';
 import type { PhotoSettings } from './photo';
 import { drawWarpedGarment, warpActive } from './warp.mjs';
-import { maskedGarment } from './garment-mask';
+import { maskedGarment, maskedImage } from './garment-mask';
 import { paintPortrait } from './photo-lighting';
 
 type PortraitImage = (HTMLImageElement | ImageBitmap);
 export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   image: PortraitImage, garment: PortraitImage | undefined, settings: PhotoSettings,
-  width: number, height: number, original = false) {
+  width: number, height: number, original = false, restoreImage?: PortraitImage) {
   ctx.fillStyle = original ? '#ffffff' : settings.background;
   ctx.fillRect(0, 0, width, height);
   const geometry = compositionGeometry(image, settings, width, height, garment);
   const p = geometry.photo;
-  paintPortrait(ctx,image,p,settings,width,height,original);
+  const portrait = original ? image : maskedImage(image,settings.photoErase,width,restoreImage);
+  paintPortrait(ctx,portrait,p,settings,width,height,original);
   if (garment && geometry.garment) {
     const g = geometry.garment;
     const fabric = maskedGarment(garment,settings.outfitErase,width);

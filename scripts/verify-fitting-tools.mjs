@@ -41,6 +41,7 @@ async function save(p,name) {
   assert.equal(bytes.readUInt32BE(16),600);assert.equal(bytes.readUInt32BE(20),600);return hash(bytes);
 }
 try {
+  if(!process.env.PORMA_OFFLINE_ONLY){
   const p=await browser.newPage({viewport:{width:1366,height:900},serviceWorkers:'block'});await open(p);
   assert.equal(await p.locator('.transform-handle').count(),9);
   await drag(p,p.locator('.edge-dot.e'),18,0);
@@ -117,7 +118,9 @@ try {
   const heartbeat=await p.evaluate(()=>window.fitHeartbeat.maxGap); assert.ok(heartbeat<1000,`Editor remained responsive; max heartbeat gap ${heartbeat}ms`); results.push(`Maximum page heartbeat gap during desktop edits/exports: ${Math.round(heartbeat)}ms`);
   await p.close();
 
+  }
   const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await open(phone);
+  if(!process.env.PORMA_OFFLINE_ONLY){
   const cdp=await phone.context().newCDPSession(phone);
   await tool(phone,'Warp').click();
   const dot=phone.getByRole('button',{name:'Warp collar center point'});await dot.scrollIntoViewIfNeeded();
@@ -148,9 +151,11 @@ try {
   assert.deepEqual(await pixels(phone,[0,0,1,1]),before,'Second finger cancels an eraser stroke');
   results.push('Emulated touch warp and erase, no drag scrolling, single-step undo, touch cancellation, second-finger recovery');
 
+  }
+  await phone.getByText('Draft saved on this device',{exact:true}).waitFor();
   await phone.evaluate(()=>navigator.serviceWorker.ready);await phone.reload();await phone.waitForFunction(()=>navigator.serviceWorker.controller);
   await phone.context().setOffline(true);await phone.reload();
-  await phone.getByRole('tab',{name:'Attire',exact:true}).click();await phone.getByRole('button',{name:/Suit & tie/}).click();await ready(phone);
+  await phone.getByText('Draft saved on this device',{exact:true}).waitFor();await phone.getByRole('tab',{name:'Attire',exact:true}).click();if(await phone.locator('.outfit-list').count())await phone.getByRole('button',{name:/Suit & tie/}).click();else assert.match(await phone.locator('.selected-outfit').innerText(),/Suit & tie/);await ready(phone);
   await tool(phone,'Warp').click();await phone.getByRole('button',{name:'Warp collar center point'}).focus();await phone.keyboard.press('ArrowDown');
   await tool(phone,'Erase').click();await brush(phone);await save(phone,'fit-offline');
   const pdfEvent=phone.waitForEvent('download');await tool(phone,'Download sample PDF').click();await(await pdfEvent).saveAs('.impeccable/review/fitting-offline.pdf');
