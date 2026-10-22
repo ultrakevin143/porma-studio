@@ -1,0 +1,276 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DragEvent, ReactNode } from 'react';
+import * as Tabs from '@radix-ui/react-tabs';
+import { ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowsOutSimple, Check, CheckCircle, DownloadSimple, FrameCorners, ImageSquare, Info, Minus, Moon, Plus, Printer, ShieldCheck, ShirtFolded, SlidersHorizontal, Stack, Sun, UploadSimple, X } from '@phosphor-icons/react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { clampCount, packPhotos, PAPERS, PHOTO_SIZES } from './layout.mjs';
+import { forgetImage, loadImage, renderPhoto } from './photo';
+import type { PhotoSettings } from './photo';
+
+type PaperId = keyof typeof PAPERS;
+type Counts = Record<string, number>;
+type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+const DEFAULT_PHOTO: PhotoSettings = { zoom: 1, x: 0, y: 0, brightness: 100, background: '#ffffff', outfit: 'original', outfitY: 26, outfitX: 0, outfitScale: 112, nameEnabled: false, name: '' };
+const OUTFITS = [
+  { id: 'original', title: 'Keep original', detail: 'Your own clothing', image: null },
+  { id: 'suit', title: 'Suit & tie', detail: 'Navy jacket, white shirt', image: '/assets/suit-template.png' },
+  { id: 'blazer', title: 'Classic blazer', detail: 'Charcoal with ivory blouse', image: '/assets/blazer-template.png' },
+] as const;
+
+function Range({ label, value, onChange, min, max, step = 1, suffix = '' }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; suffix?: string }) {
+  return <label className="range-field"><span>{label}<output>{Math.round(value * 100) / 100}{suffix}</output></span><input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(Number(e.target.value))} /></label>;
+}
+function SectionHeading({ children, action }: { children: ReactNode; action?: ReactNode }) { return <div className="section-heading"><h2>{children}</h2>{action}</div>; }
+function saveFile(blob: Blob, name: string) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+
+export default function App() {
+  const [settings, setSettings] = useState<PhotoSettings>({ ...DEFAULT_PHOTO });
+  const [source, setSource] = useState('/assets/demo-portrait.png');
+  const [originalSource, setOriginalSource] = useState('/assets/demo-portrait.png');
+  const [fileName, setFileName] = useState('Try it with a sample');
+  const [isDemo, setIsDemo] = useState(true);
+  const [cutout, setCutout] = useState(false);
+  const [tab, setTab] = useState('photo');
+  const [mobileView, setMobileView] = useState('edit');
+  const [previewSize, setPreviewSize] = useState('two');
+  const [counts, setCounts] = useState<Counts>({ one: 6, two: 4, passport: 0 });
+  const [paperId, setPaperId] = useState<PaperId>('letter');
+  const [margin, setMargin] = useState(5);
+  const [gap, setGap] = useState(0);
+  const [cutGuides, setCutGuides] = useState(true);
+  const [guides, setGuides] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [comparison, setComparison] = useState('');
+  const [rendering, setRendering] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'light');
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const objectUrls = useRef<string[]>([]);
+  const previewUrls = useRef<string[]>([]);
+  const uploadSequence = useRef(0);
+  const removalSequence = useRef(0);
+  const paper = PAPERS[paperId];
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const selectedSize = PHOTO_SIZES.find(s => s.id === previewSize)!;
+  const layout = useMemo(() => { try { return { pages: packPhotos(counts, paper, margin, gap), error: '' }; } catch (e) { return { pages: [], error: (e as Error).message }; } }, [counts, paper, margin, gap]);
+  const pages = layout.pages;
+  const currentPage = Math.min(pageIndex, Math.max(0, pages.length - 1));
+  const { needRefresh: [needRefresh], offlineReady: [offlineReady], updateServiceWorker } = useRegisterSW();
+  const update = <K extends keyof PhotoSettings>(key: K, value: PhotoSettings[K]) => setSettings(s => ({ ...s, [key]: value }));
+
+  useEffect(() => {
+    const install = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
+    const online = () => setOffline(!navigator.onLine);
+    const installed = () => { setPrompt(null); setNotice('Porma Studio is installed.'); };
+    window.addEventListener('beforeinstallprompt', install);
+    window.addEventListener('appinstalled', installed);
+    window.addEventListener('online', online); window.addEventListener('offline', online);
+    return () => { window.removeEventListener('beforeinstallprompt', install); window.removeEventListener('appinstalled', installed); window.removeEventListener('online', online); window.removeEventListener('offline', online); };
+  }, []);
+  useEffect(() => { const media = matchMedia('(prefers-color-scheme:dark)'); const change = () => { if (!localStorage.getItem('porma-theme')) setTheme(media.matches ? 'dark' : 'light'); }; media.addEventListener('change', change); return () => media.removeEventListener('change', change); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    let disposed = false;
+    let worker: Worker | undefined;
+    setRendering(true);
+    const timeout = setTimeout(() => {
+      const fallback = () => {
+      const promises = PHOTO_SIZES.map(async size => {
+        // Screen previews stay light; exports independently render at 300 PPI.
+        const canvas = await renderPhoto(source, settings, 360, Math.round(360 * size.height / size.width));
+        return [size.id, canvas.toDataURL('image/jpeg', .9)] as const;
+      });
+      Promise.all(promises).then(entries => { if (!disposed) { setPreviews(Object.fromEntries(entries)); setRendering(false); } }).catch(e => { if (!disposed) { setError(e.message); setRendering(false); } });
+      };
+      if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined') {
+        worker = new Worker(new URL('./preview.worker.ts', import.meta.url), { type: 'module' });
+        worker.onmessage = (event: MessageEvent<{ entries?: [string, Blob][]; error?: boolean }>) => {
+          if (disposed) return;
+          if (event.data.error || !event.data.entries) { worker?.terminate(); fallback(); return; }
+          const oldUrls = previewUrls.current;
+          const entries = event.data.entries.map(([id, blob]) => [id, URL.createObjectURL(blob)] as const);
+          previewUrls.current = entries.map(([, url]) => url);
+          setPreviews(Object.fromEntries(entries)); setRendering(false);
+          setTimeout(() => oldUrls.forEach(url => URL.revokeObjectURL(url)), 500);
+          worker?.terminate();
+        };
+        worker.onerror = () => { worker?.terminate(); if (!disposed) fallback(); };
+        worker.postMessage({ source, settings });
+      } else fallback();
+    }, 60);
+    return () => { disposed = true; clearTimeout(timeout); worker?.terminate(); };
+  }, [settings, source]);
+  useEffect(() => {
+    let disposed = false;
+    if (showOriginal) renderPhoto(originalSource, settings, 360, Math.round(360 * selectedSize.height / selectedSize.width), true).then(canvas => { if (!disposed) setComparison(canvas.toDataURL('image/jpeg', .9)); }).catch(() => { if (!disposed) setShowOriginal(false); });
+    return () => { disposed = true; };
+  }, [showOriginal, originalSource, selectedSize, settings]);
+  useEffect(() => { if (!notice) return; const timeout = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(timeout); }, [notice]);
+  useEffect(() => () => { for (const url of objectUrls.current) { forgetImage(url); URL.revokeObjectURL(url); } for (const url of previewUrls.current) URL.revokeObjectURL(url); }, []);
+
+  async function upload(file?: File) {
+    if (!file || busy) return;
+    setError('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setError('Choose a JPG, PNG, or WebP photo. Convert HEIC photos to JPG first.'); return; }
+    if (file.size > 20 * 1024 * 1024) { setError('This photo is over 20 MB. Save a smaller JPG or PNG and try again.'); return; }
+    const sequence = ++uploadSequence.current;
+    const url = URL.createObjectURL(file);
+    try {
+      const image = await loadImage(url);
+      if (sequence !== uploadSequence.current) { forgetImage(url); URL.revokeObjectURL(url); return; }
+      if (image.width * image.height > 40000000) throw new Error('This image is very large. Resize it below 40 megapixels and try again.');
+      for (const old of objectUrls.current) { forgetImage(old); URL.revokeObjectURL(old); }
+      objectUrls.current = [url];
+      setSource(url); setOriginalSource(url); setFileName(file.name); setIsDemo(false); setCutout(false);
+      setSettings(s => ({ ...DEFAULT_PHOTO, name: s.name, nameEnabled: s.nameEnabled }));
+      setShowOriginal(false); setTab('photo');
+      setNotice(image.width < 600 || image.height < 600 ? 'Photo loaded. A higher-resolution image will give sharper large prints.' : 'Photo loaded. Your image stays on this device.');
+    } catch (e) { forgetImage(url); URL.revokeObjectURL(url); setError((e as Error).message); }
+    if (fileInput.current) fileInput.current.value = '';
+  }
+  async function removeBackground() {
+    if (busy || cutout) return;
+    const sequence = ++removalSequence.current;
+    setBusy('background'); setError(''); setProgress('Loading the on-device background tool...');
+    try {
+      const { removeBackground } = await import('@imgly/background-removal');
+      const input = await fetch(originalSource).then(r => r.blob());
+      const result = await removeBackground(input, {
+        model: 'isnet_quint8', device: 'cpu',
+        progress: (key, current, totalBytes) => { if (sequence === removalSequence.current) setProgress(key.startsWith('fetch') ? `Downloading model: ${Math.round(current / Math.max(1, totalBytes) * 100)}%. Your photo stays here.` : 'Separating your portrait from the background...'); },
+      });
+      if (sequence !== removalSequence.current) return;
+      const url = URL.createObjectURL(result); objectUrls.current.push(url);
+      setSource(url); setCutout(true); setNotice('Background removed. Choose a background color below.');
+    } catch { setError('The background tool could not finish. Check your connection for its first model download, then try again. Your original photo is still available.'); }
+    finally { if (sequence === removalSequence.current) { setBusy(''); setProgress(''); } }
+  }
+  function restoreBackground() { setSource(originalSource); setCutout(false); setNotice('Original background restored.'); }
+  async function exportPdf() {
+    if (!pages.length || busy) return;
+    setBusy('export'); setError('');
+    try {
+      await document.fonts.ready;
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF({ unit: 'mm', format: [paper.width, paper.height], orientation: 'portrait', compress: true });
+      pdf.setProperties({ title: 'Porma Studio print sheet', subject: 'Print at actual size (100%) on the matching paper size.' });
+      pdf.viewerPreferences({ PrintScaling: 'None' });
+      const rendered = new Map<string, string>();
+      for (const size of PHOTO_SIZES.filter(s => counts[s.id] > 0)) {
+        const canvas = await renderPhoto(source, settings, Math.round(size.width / 25.4 * 300), Math.round(size.height / 25.4 * 300));
+        rendered.set(size.id, canvas.toDataURL('image/png'));
+      }
+      pages.forEach((page, index) => {
+        if (index) pdf.addPage([paper.width, paper.height], 'portrait');
+        page.forEach(item => {
+          pdf.addImage(rendered.get(item.id)!, 'PNG', item.x, item.y, item.width, item.height, item.id, 'FAST');
+          if (cutGuides) { pdf.setDrawColor(180); pdf.setLineWidth(.08); pdf.rect(item.x, item.y, item.width, item.height); }
+        });
+      });
+      pdf.save(`porma-${isDemo ? 'sample-' : ''}${total}pcs-${paperId}.pdf`);
+      setNotice('PDF downloaded. Print at Actual size / 100% on matching paper.');
+    } catch { setError('The PDF could not be created. Try fewer copies or a smaller source photo.'); }
+    finally { setBusy(''); }
+  }
+  async function exportPhoto() {
+    setBusy('photo'); setError('');
+    try {
+      await document.fonts.ready;
+      const canvas = await renderPhoto(source, settings, Math.round(selectedSize.width / 25.4 * 300), Math.round(selectedSize.height / 25.4 * 300));
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(), 'image/png'));
+      saveFile(blob, `porma-${isDemo ? 'sample-' : ''}${selectedSize.id}.png`); setNotice('Photo downloaded at 300 pixels per inch.');
+    } catch { setError('The photo could not be downloaded. Please try again.'); }
+    finally { setBusy(''); }
+  }
+  async function installApp() { if (prompt) { await prompt.prompt(); await prompt.userChoice; setPrompt(null); } else help.current?.showModal(); }
+  function drop(event: DragEvent) { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }
+  function changeTheme(value: string) { setTheme(value); try { localStorage.setItem('porma-theme', value); } catch { /* Theme can still change when storage is unavailable. */ } }
+
+  return <>
+    <a className="skip-link" href="#workspace">Skip to editor</a>
+    <header className="app-header">
+      <a className="brand" href="/" aria-label="Porma Studio home"><img src="/logo.svg" width="38" height="38" alt="" /><span>Porma<span className="brand-light"> Studio</span></span></a>
+      <div className="header-right"><span className="local-note"><ShieldCheck size={17} /> Edited on your device</span><div className="theme-toggle" aria-label="Appearance"><button aria-label="Use light theme" aria-pressed={theme === 'light'} onClick={() => changeTheme('light')}><Sun size={17} /></button><button aria-label="Use dark theme" aria-pressed={theme === 'dark'} onClick={() => changeTheme('dark')}><Moon size={17} /></button></div><button className="button ghost install-button" onClick={installApp}><ArrowDown size={16} /> Install app</button><button className="icon-button" aria-label="Help and print instructions" onClick={() => help.current?.showModal()}><Info size={20} /></button></div>
+    </header>
+    <main id="workspace">
+      <div className="page-heading"><div><h1>Your photo. Ready for print.</h1><p>A little polish. The right number of copies.</p></div><button className="button secondary" disabled={!!busy} onClick={() => fileInput.current?.click()}><UploadSimple size={17} /> Upload photo</button></div>
+      <input ref={fileInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload portrait" onChange={e => void upload(e.target.files?.[0])} />
+      {(offline || offlineReady || needRefresh) && <div className="app-notice"><CheckCircle size={16} /><span>{offline ? 'You are offline. Editing and downloads still work. The background tool may need a connection.' : needRefresh ? 'An app update is ready. Download your work before reloading.' : 'Ready for offline editing.'}</span>{needRefresh && <button onClick={() => updateServiceWorker(true)}>Reload app</button>}</div>}
+      {error && <div className="error-banner" role="alert"><Info size={18} /><span>{error}</span><button className="icon-button" aria-label="Dismiss error" onClick={() => setError('')}><X size={16} /></button></div>}
+      <div className="mobile-switch"><button className={mobileView === 'edit' ? 'selected' : ''} onClick={() => setMobileView('edit')}><SlidersHorizontal size={16} /> Edit photo</button><button className={mobileView === 'sheet' ? 'selected' : ''} onClick={() => { setMobileView('sheet'); setTab('copies'); }}><Stack size={16} /> Print sheet <span>{total}</span></button></div>
+      <div className={`studio view-${mobileView}`}>
+        <aside className="inspector" aria-label="Photo controls">
+          <Tabs.Root value={tab} onValueChange={value => { setTab(value); if (value !== 'copies') setMobileView('edit'); }}>
+            <Tabs.List className="tool-tabs" aria-label="Editing tools"><Tabs.Trigger value="photo"><ImageSquare size={17} /> Photo</Tabs.Trigger><Tabs.Trigger value="attire"><ShirtFolded size={17} /> Attire</Tabs.Trigger><Tabs.Trigger value="copies"><Stack size={17} /> Copies</Tabs.Trigger></Tabs.List>
+            <div className="inspector-body">
+              <Tabs.Content value="photo">
+                <SectionHeading>Your portrait</SectionHeading>
+                <div className={`upload-zone ${dragging ? 'is-dragging' : ''}`} onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
+                  <UploadSimple size={24} /><button disabled={!!busy} onClick={() => fileInput.current?.click()}>Drop a photo or browse</button><span>JPG, PNG or WebP, up to 20 MB</span>
+                </div>
+                <p className="hint">Face forward with your head and shoulders visible. Use even lighting.</p>
+                <SectionHeading action={<button className="text-button" disabled={!!busy} onClick={() => { setSettings(s => ({ ...s, zoom: 1, x: 0, y: 0, brightness: 100 })); setNotice('Photo adjustments reset.'); }}>Reset</button>}>Framing</SectionHeading>
+                <Range label="Zoom" value={settings.zoom} min={1} max={2.5} step={.01} suffix="×" onChange={v => update('zoom', v)} />
+                <Range label="Horizontal position" value={settings.x} min={-40} max={40} onChange={v => update('x', v)} />
+                <Range label="Vertical position" value={settings.y} min={-40} max={40} onChange={v => update('y', v)} />
+                <details><summary>Background & lighting</summary><div className="details-content"><Range label="Brightness" value={settings.brightness} min={70} max={130} suffix="%" onChange={v => update('brightness', v)} /><button className="button secondary full" disabled={!!busy || cutout || offline} onClick={removeBackground}><FrameCorners size={17} />{cutout ? 'Background removed' : 'Remove background'}</button><p className="hint">Processes on your device. The first use downloads a model and may take a minute.</p><div className="swatches" aria-label="Background color">{[['#ffffff', 'White'], ['#dcebf4', 'Pale blue'], ['#e7e9e8', 'Light gray']].map(([color, name]) => <button key={color} disabled={!cutout || !!busy} className={settings.background === color ? 'selected' : ''} aria-label={`${name} background`} aria-pressed={settings.background === color} onClick={() => update('background', color)} style={{ background: color }}>{settings.background === color && <Check size={17} color="#1d3028" />}</button>)}</div>{!cutout && <p className="hint">Remove the background to enable color changes.</p>}{cutout && <button className="text-button" disabled={!!busy} onClick={restoreBackground}>Restore original background</button>}</div></details>
+              </Tabs.Content>
+              <Tabs.Content value="attire">
+                <SectionHeading>Dress for the occasion</SectionHeading><p className="hint intro-hint">Choose your look. Your face stays yours.</p>
+                <div className="outfit-list">{OUTFITS.map(outfit => <button className={`outfit ${settings.outfit === outfit.id ? 'selected' : ''}`} key={outfit.id} disabled={!!busy} aria-pressed={settings.outfit === outfit.id} onClick={() => { update('outfit', outfit.id); setShowOriginal(false); }}><span className="outfit-thumb">{outfit.image ? <img src={outfit.image} alt="" /> : <ShirtFolded size={27} />}</span><span><strong>{outfit.title}</strong><small>{outfit.detail}</small></span><span className="selection-radio">{settings.outfit === outfit.id && <Check size={12} weight="bold" />}</span></button>)}</div>
+                {settings.outfit !== 'original' && <><SectionHeading action={<button className="text-button" onClick={() => setSettings(s => ({ ...s, outfitY: 26, outfitX: 0, outfitScale: 112 }))}>Reset</button>}>Fine-tune the fit</SectionHeading><p className="hint intro-hint">Line up the collar below your chin. Check shoulders and any overlapping hair.</p><Range label="Outfit height" value={settings.outfitY} min={5} max={70} suffix="%" onChange={v => update('outfitY', v)} /><Range label="Outfit width" value={settings.outfitScale} min={70} max={170} suffix="%" onChange={v => update('outfitScale', v)} /><Range label="Outfit position" value={settings.outfitX} min={-30} max={30} onChange={v => update('outfitX', v)} /></>}
+                <div className="inline-note"><Info size={17} /><p>These are adjustable clothing overlays. They do not generate a new face or body.</p></div>
+              </Tabs.Content>
+              <Tabs.Content value="copies">
+                <SectionHeading>How many pieces?</SectionHeading><p className="hint intro-hint">Mix the copies you need on one sheet.</p>
+                <div className="copy-list">{PHOTO_SIZES.map(size => <div className="copy-row" key={size.id}><div><strong>{size.name}</strong><small>{size.id === 'passport' ? '35 × 45 mm' : `${size.name} inches`}</small></div><div className="counter"><button aria-label={`Remove one ${size.name} copy`} disabled={counts[size.id] === 0} onClick={() => setCounts(c => ({ ...c, [size.id]: clampCount(c[size.id] - 1) }))}><Minus size={14} /></button><input type="number" inputMode="numeric" min="0" max="99" aria-label={`${size.name} pieces`} value={counts[size.id]} onChange={e => setCounts(c => ({ ...c, [size.id]: clampCount(e.target.value) }))} /><button aria-label={`Add one ${size.name} copy`} disabled={counts[size.id] === 99} onClick={() => setCounts(c => ({ ...c, [size.id]: clampCount(c[size.id] + 1) }))}><Plus size={14} /></button></div><span className="pcs">pcs</span></div>)}</div>
+                <div className="copy-total"><span>Total pictures</span><strong>{total} pcs</strong></div>
+                <SectionHeading>Name strip</SectionHeading><label className="check-label"><input type="checkbox" checked={settings.nameEnabled} onChange={e => update('nameEnabled', e.target.checked)} />Include a name on each photo</label>{settings.nameEnabled && <label className="field name-field"><span>Full name</span><input type="text" value={settings.name} maxLength={80} placeholder="e.g. DELA CRUZ, MIGUEL A." onChange={e => update('name', e.target.value)} /><small>Fits inside the selected photo size.</small></label>}
+                <details><summary>Paper & spacing</summary><div className="details-content"><label className="field"><span>Paper size</span><select value={paperId} onChange={e => { setPaperId(e.target.value as PaperId); setPageIndex(0); }}>{Object.entries(PAPERS).map(([id, p]) => <option value={id} key={id}>{p.name} ({p.label})</option>)}</select></label><Range label="Outer margin" value={margin} min={0} max={15} suffix=" mm" onChange={setMargin} /><Range label="Space between photos" value={gap} min={0} max={5} suffix=" mm" onChange={setGap} /><label className="check-label"><input type="checkbox" checked={cutGuides} onChange={e => setCutGuides(e.target.checked)} />Thin cutting guides</label><p className="hint">A small outer margin helps prevent printer clipping. Borderless printing depends on your printer.</p></div></details>
+              </Tabs.Content>
+            </div>
+          </Tabs.Root>
+          <div className="inspector-foot"><ShieldCheck size={17} /><span>No account. No photo uploads to a server.</span></div>
+        </aside>
+        <section className="portrait-area" aria-label="Photo preview">
+          <div className="pane-heading"><span>Photo preview</span><button className="icon-button" aria-label="Toggle face framing guides" aria-pressed={guides} onClick={() => setGuides(v => !v)}><FrameCorners size={19} /></button></div>
+          <div className="portrait-stage">
+            <div className={`portrait-image ${rendering ? 'updating' : ''}`} style={{ aspectRatio: `${selectedSize.width} / ${selectedSize.height}` }}>
+              {previews[previewSize] ? <img src={showOriginal && comparison ? comparison : previews[previewSize]} alt={isDemo ? 'Synthetic sample portrait showing current edits' : 'Your portrait with current edits'} draggable={false} /> : <div className="photo-skeleton" aria-label="Preparing photo preview" />}
+              {guides && <div className="face-guides" aria-hidden="true"><div className="head-guide" /><span className="eye-guide" /><span className="chin-guide" /></div>}
+            </div>
+          </div>
+          <div className="preview-size-switch" aria-label="Preview photo size">{PHOTO_SIZES.map(s => <button key={s.id} aria-pressed={previewSize === s.id} onClick={() => setPreviewSize(s.id)}>{s.name}</button>)}</div>
+          <div className="photo-caption"><span className="file-name">{fileName}</span>{isDemo && <small>Synthetic sample. Upload your photo to begin.</small>}</div>
+          <div className="photo-actions"><button className="button ghost" aria-pressed={showOriginal} onClick={() => setShowOriginal(v => !v)}><ArrowsOutSimple size={16} />{showOriginal ? 'Show edited' : 'Compare original'}</button><button className="button ghost" disabled={!!busy || rendering} onClick={exportPhoto}><DownloadSimple size={16} /> Save photo</button></div>
+        </section>
+        <section className="sheet-area" aria-label="Print sheet preview">
+          <div className="pane-heading"><span>Print sheet</span><span className="count-badge">{total} pcs</span></div>
+          <div className="paper-meta"><strong>{paper.name}</strong><span>{paper.label}</span></div>
+          <div className="sheet-stage"><div className="paper" data-testid="paper" style={{ aspectRatio: `${paper.width}/${paper.height}` }}>
+            {(pages[currentPage] || []).map((item, index) => <div className={`paper-photo ${cutGuides ? 'cut-guides' : ''}`} key={`${currentPage}-${index}`} style={{ left: `${item.x / paper.width * 100}%`, top: `${item.y / paper.height * 100}%`, width: `${item.width / paper.width * 100}%`, height: `${item.height / paper.height * 100}%` }}><img src={previews[item.id]} alt="" /></div>)}
+            {!pages.length && <div className="paper-empty"><Stack size={28} /><p>{layout.error ? 'Adjust your paper settings.' : 'Add copies to fill your sheet.'}</p><button onClick={() => { setTab('copies'); setMobileView('edit'); }}>Choose copies</button></div>}
+          </div></div>
+          <div className="page-controls"><button className="icon-button" aria-label="Previous sheet" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)}><ArrowLeft size={16} /></button><span>Sheet {pages.length ? currentPage + 1 : 0} of {pages.length}</span><button className="icon-button" aria-label="Next sheet" disabled={currentPage >= pages.length - 1} onClick={() => setPageIndex(currentPage + 1)}><ArrowRight size={16} /></button></div>
+          {layout.error && <p className="layout-error" role="alert">{layout.error}</p>}
+          <p className="sheet-hint"><CheckCircle size={15} /> Actual photo sizes. Nothing stretched.</p>
+          <button className="text-button edit-copies" onClick={() => { setTab('copies'); setMobileView('edit'); }}>Edit copies & paper <ArrowRight size={14} /></button>
+        </section>
+        <footer className="export-bar"><div><Printer size={21} /><span><strong>{total} pictures <span className="summary-divider">/</span> {pages.length} {pages.length === 1 ? 'sheet' : 'sheets'}</strong><small>Print at Actual size / 100%. Match your paper size.</small></span></div><button className="button primary" disabled={!total || !pages.length || !!busy || rendering} onClick={exportPdf}><DownloadSimple size={18} />{busy === 'export' ? 'Preparing PDF...' : isDemo ? 'Download sample PDF' : 'Download PDF'}</button></footer>
+      </div>
+      <div className="page-foot"><span>Made for your next opportunity.</span><button className="text-button" onClick={() => help.current?.showModal()}>Photo & printing tips <ArrowRight size={13} /></button></div>
+      {busy === 'background' && <div className="processing" role="status"><div className="processing-shimmer" /><strong>Removing background on your device</strong><p>{progress}</p></div>}
+      <div className={`toast ${notice ? 'visible' : ''}`} role="status" aria-live="polite">{notice && <><CheckCircle size={18} /><span>{notice}</span></>}</div>
+    </main>
+    <dialog ref={help} className="help-dialog"><div className="dialog-header"><h2>A better photo, a better print.</h2><button className="icon-button" aria-label="Close help" onClick={() => help.current?.close()}><X size={20} /></button></div><div className="help-body"><h3>Start with a clear portrait</h3><p>Face the camera straight on. Include your full head and shoulders, use even lighting, and avoid filters. Adjust the crop for each photo format using the preview buttons.</p><h3>Keep the outfit natural</h3><p>Clothing templates need a little fitting. Move the collar below the chin and adjust the width to your shoulders. Review long hair and the neckline before printing.</p><h3>Get the print size right</h3><p>Download the PDF. Choose the same paper size in your printer settings and select Actual size or 100%. Turn off Fit to page and browser headers or footers. Measure one test photo before printing a batch.</p><h3>Passport-style is a size preset</h3><p>The 35 × 45 mm preset is for general photo layouts. Official passport and visa rules vary, and may prohibit clothing edits or background changes. Check the issuing authority before using an edited image.</p><h3>Install Porma Studio</h3><p>In a supported browser, use Install app or your browser’s install menu. On iPhone or iPad, open in Safari and choose Share, then Add to Home Screen. Editing and PDF downloads work offline after the app has cached; first-time background removal needs an internet connection to download its model.</p><h3>Your photo stays here</h3><p>Portraits are processed in your browser and kept in memory. Refreshing or closing the app clears your photo and edits. Download your work first. Only the theme preference is stored. App assets and the sample portrait are cached for offline use.</p></div><button className="button primary full" onClick={() => help.current?.close()}>Got it</button></dialog>
+  </>;
+}

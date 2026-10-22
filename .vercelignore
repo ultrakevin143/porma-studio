@@ -1,0 +1,9 @@
+node_modules
+dist
+.impeccable
+branding
+scripts
+tests
+*.md
+*.tsbuildinfo
+Start Porma Studio.cmd

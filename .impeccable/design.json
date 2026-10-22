@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-21T17:16:34.725Z",
+  "title": "Design System: Porma Studio",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "tonalRamp": [
+          "oklch(15% 0.00171 247.84)",
+          "oklch(26.43% 0.00171 247.84)",
+          "oklch(37.86% 0.00171 247.84)",
+          "oklch(49.29% 0.00171 247.84)",
+          "oklch(60.71% 0.00171 247.84)",
+          "oklch(72.14% 0.00171 247.84)",
+          "oklch(83.57% 0.00171 247.84)",
+          "oklch(95% 0.00171 247.84)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "tonalRamp": [
+          "oklch(15% 0.00106 197.14)",
+          "oklch(26.43% 0.00106 197.14)",
+          "oklch(37.86% 0.00106 197.14)",
+          "oklch(49.29% 0.00106 197.14)",
+          "oklch(60.71% 0.00106 197.14)",
+          "oklch(72.14% 0.00106 197.14)",
+          "oklch(83.57% 0.00106 197.14)",
+          "oklch(95% 0.00106 197.14)"
+        ]
+      },
+      "stage": {
+        "role": "neutral",
+        "displayName": "Stage",
+        "tonalRamp": [
+          "oklch(15% 0.00346 174.48)",
+          "oklch(26.43% 0.00346 174.48)",
+          "oklch(37.86% 0.00346 174.48)",
+          "oklch(49.29% 0.00346 174.48)",
+          "oklch(60.71% 0.00346 174.48)",
+          "oklch(72.14% 0.00346 174.48)",
+          "oklch(83.57% 0.00346 174.48)",
+          "oklch(95% 0.00346 174.48)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Subtle",
+        "tonalRamp": [
+          "oklch(15% 0.00250 165.08)",
+          "oklch(26.43% 0.00250 165.08)",
+          "oklch(37.86% 0.00250 165.08)",
+          "oklch(49.29% 0.00250 165.08)",
+          "oklch(60.71% 0.00250 165.08)",
+          "oklch(72.14% 0.00250 165.08)",
+          "oklch(83.57% 0.00250 165.08)",
+          "oklch(95% 0.00250 165.08)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15% 0.01063 176.35)",
+          "oklch(26.43% 0.01063 176.35)",
+          "oklch(37.86% 0.01063 176.35)",
+          "oklch(49.29% 0.01063 176.35)",
+          "oklch(60.71% 0.01063 176.35)",
+          "oklch(72.14% 0.01063 176.35)",
+          "oklch(83.57% 0.01063 176.35)",
+          "oklch(95% 0.01063 176.35)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15% 0.01567 166.66)",
+          "oklch(26.43% 0.01567 166.66)",
+          "oklch(37.86% 0.01567 166.66)",
+          "oklch(49.29% 0.01567 166.66)",
+          "oklch(60.71% 0.01567 166.66)",
+          "oklch(72.14% 0.01567 166.66)",
+          "oklch(83.57% 0.01567 166.66)",
+          "oklch(95% 0.01567 166.66)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "tonalRamp": [
+          "oklch(15% 0.00838 157.08)",
+          "oklch(26.43% 0.00838 157.08)",
+          "oklch(37.86% 0.00838 157.08)",
+          "oklch(49.29% 0.00838 157.08)",
+          "oklch(60.71% 0.00838 157.08)",
+          "oklch(72.14% 0.00838 157.08)",
+          "oklch(83.57% 0.00838 157.08)",
+          "oklch(95% 0.00838 157.08)"
+        ]
+      },
+      "strong-line": {
+        "role": "neutral",
+        "displayName": "Strong Line",
+        "tonalRamp": [
+          "oklch(15% 0.01740 162.62)",
+          "oklch(26.43% 0.01740 162.62)",
+          "oklch(37.86% 0.01740 162.62)",
+          "oklch(49.29% 0.01740 162.62)",
+          "oklch(60.71% 0.01740 162.62)",
+          "oklch(72.14% 0.01740 162.62)",
+          "oklch(83.57% 0.01740 162.62)",
+          "oklch(95% 0.01740 162.62)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "tonalRamp": [
+          "oklch(15% 0.08082 164.50)",
+          "oklch(26.43% 0.08082 164.50)",
+          "oklch(37.86% 0.08082 164.50)",
+          "oklch(49.29% 0.08082 164.50)",
+          "oklch(60.71% 0.08082 164.50)",
+          "oklch(72.14% 0.08082 164.50)",
+          "oklch(83.57% 0.08082 164.50)",
+          "oklch(95% 0.08082 164.50)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink",
+        "tonalRamp": [
+          "oklch(15% 0.00497 165.01)",
+          "oklch(26.43% 0.00497 165.01)",
+          "oklch(37.86% 0.00497 165.01)",
+          "oklch(49.29% 0.00497 165.01)",
+          "oklch(60.71% 0.00497 165.01)",
+          "oklch(72.14% 0.00497 165.01)",
+          "oklch(83.57% 0.00497 165.01)",
+          "oklch(95% 0.00497 165.01)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Accent Soft",
+        "tonalRamp": [
+          "oklch(15% 0.01325 159.91)",
+          "oklch(26.43% 0.01325 159.91)",
+          "oklch(37.86% 0.01325 159.91)",
+          "oklch(49.29% 0.01325 159.91)",
+          "oklch(60.71% 0.01325 159.91)",
+          "oklch(72.14% 0.01325 159.91)",
+          "oklch(83.57% 0.01325 159.91)",
+          "oklch(95% 0.01325 159.91)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger",
+        "tonalRamp": [
+          "oklch(15% 0.15006 24.68)",
+          "oklch(26.43% 0.15006 24.68)",
+          "oklch(37.86% 0.15006 24.68)",
+          "oklch(49.29% 0.15006 24.68)",
+          "oklch(60.71% 0.15006 24.68)",
+          "oklch(72.14% 0.15006 24.68)",
+          "oklch(83.57% 0.15006 24.68)",
+          "oklch(95% 0.15006 24.68)"
+        ]
+      },
+      "danger-bg": {
+        "role": "neutral",
+        "displayName": "Danger Bg",
+        "tonalRamp": [
+          "oklch(15% 0.01632 22.08)",
+          "oklch(26.43% 0.01632 22.08)",
+          "oklch(37.86% 0.01632 22.08)",
+          "oklch(49.29% 0.01632 22.08)",
+          "oklch(60.71% 0.01632 22.08)",
+          "oklch(72.14% 0.01632 22.08)",
+          "oklch(83.57% 0.01632 22.08)",
+          "oklch(95% 0.01632 22.08)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus",
+        "tonalRamp": [
+          "oklch(15% 0.08082 164.50)",
+          "oklch(26.43% 0.08082 164.50)",
+          "oklch(37.86% 0.08082 164.50)",
+          "oklch(49.29% 0.08082 164.50)",
+          "oklch(60.71% 0.08082 164.50)",
+          "oklch(72.14% 0.08082 164.50)",
+          "oklch(83.57% 0.08082 164.50)",
+          "oklch(95% 0.08082 164.50)"
+        ]
+      },
+      "page-dark": {
+        "role": "neutral",
+        "displayName": "Page Dark",
+        "tonalRamp": [
+          "oklch(15% 0.00783 182.12)",
+          "oklch(26.43% 0.00783 182.12)",
+          "oklch(37.86% 0.00783 182.12)",
+          "oklch(49.29% 0.00783 182.12)",
+          "oklch(60.71% 0.00783 182.12)",
+          "oklch(72.14% 0.00783 182.12)",
+          "oklch(83.57% 0.00783 182.12)",
+          "oklch(95% 0.00783 182.12)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface Dark",
+        "tonalRamp": [
+          "oklch(15% 0.01157 167.62)",
+          "oklch(26.43% 0.01157 167.62)",
+          "oklch(37.86% 0.01157 167.62)",
+          "oklch(49.29% 0.01157 167.62)",
+          "oklch(60.71% 0.01157 167.62)",
+          "oklch(72.14% 0.01157 167.62)",
+          "oklch(83.57% 0.01157 167.62)",
+          "oklch(95% 0.01157 167.62)"
+        ]
+      },
+      "stage-dark": {
+        "role": "neutral",
+        "displayName": "Stage Dark",
+        "tonalRamp": [
+          "oklch(15% 0.01200 167.28)",
+          "oklch(26.43% 0.01200 167.28)",
+          "oklch(37.86% 0.01200 167.28)",
+          "oklch(49.29% 0.01200 167.28)",
+          "oklch(60.71% 0.01200 167.28)",
+          "oklch(72.14% 0.01200 167.28)",
+          "oklch(83.57% 0.01200 167.28)",
+          "oklch(95% 0.01200 167.28)"
+        ]
+      },
+      "subtle-dark": {
+        "role": "neutral",
+        "displayName": "Subtle Dark",
+        "tonalRamp": [
+          "oklch(15% 0.01539 160.98)",
+          "oklch(26.43% 0.01539 160.98)",
+          "oklch(37.86% 0.01539 160.98)",
+          "oklch(49.29% 0.01539 160.98)",
+          "oklch(60.71% 0.01539 160.98)",
+          "oklch(72.14% 0.01539 160.98)",
+          "oklch(83.57% 0.01539 160.98)",
+          "oklch(95% 0.01539 160.98)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink Dark",
+        "tonalRamp": [
+          "oklch(15% 0.01003 164.86)",
+          "oklch(26.43% 0.01003 164.86)",
+          "oklch(37.86% 0.01003 164.86)",
+          "oklch(49.29% 0.01003 164.86)",
+          "oklch(60.71% 0.01003 164.86)",
+          "oklch(72.14% 0.01003 164.86)",
+          "oklch(83.57% 0.01003 164.86)",
+          "oklch(95% 0.01003 164.86)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Dark",
+        "tonalRamp": [
+          "oklch(15% 0.01826 158.99)",
+          "oklch(26.43% 0.01826 158.99)",
+          "oklch(37.86% 0.01826 158.99)",
+          "oklch(49.29% 0.01826 158.99)",
+          "oklch(60.71% 0.01826 158.99)",
+          "oklch(72.14% 0.01826 158.99)",
+          "oklch(83.57% 0.01826 158.99)",
+          "oklch(95% 0.01826 158.99)"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Line Dark",
+        "tonalRamp": [
+          "oklch(15% 0.02172 158.14)",
+          "oklch(26.43% 0.02172 158.14)",
+          "oklch(37.86% 0.02172 158.14)",
+          "oklch(49.29% 0.02172 158.14)",
+          "oklch(60.71% 0.02172 158.14)",
+          "oklch(72.14% 0.02172 158.14)",
+          "oklch(83.57% 0.02172 158.14)",
+          "oklch(95% 0.02172 158.14)"
+        ]
+      },
+      "strong-line-dark": {
+        "role": "neutral",
+        "displayName": "Strong Line Dark",
+        "tonalRamp": [
+          "oklch(15% 0.03203 157.95)",
+          "oklch(26.43% 0.03203 157.95)",
+          "oklch(37.86% 0.03203 157.95)",
+          "oklch(49.29% 0.03203 157.95)",
+          "oklch(60.71% 0.03203 157.95)",
+          "oklch(72.14% 0.03203 157.95)",
+          "oklch(83.57% 0.03203 157.95)",
+          "oklch(95% 0.03203 157.95)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Accent Dark",
+        "tonalRamp": [
+          "oklch(15% 0.06740 160.10)",
+          "oklch(26.43% 0.06740 160.10)",
+          "oklch(37.86% 0.06740 160.10)",
+          "oklch(49.29% 0.06740 160.10)",
+          "oklch(60.71% 0.06740 160.10)",
+          "oklch(72.14% 0.06740 160.10)",
+          "oklch(83.57% 0.06740 160.10)",
+          "oklch(95% 0.06740 160.10)"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "primary",
+        "displayName": "Accent Ink Dark",
+        "tonalRamp": [
+          "oklch(15% 0.05308 159.44)",
+          "oklch(26.43% 0.05308 159.44)",
+          "oklch(37.86% 0.05308 159.44)",
+          "oklch(49.29% 0.05308 159.44)",
+          "oklch(60.71% 0.05308 159.44)",
+          "oklch(72.14% 0.05308 159.44)",
+          "oklch(83.57% 0.05308 159.44)",
+          "oklch(95% 0.05308 159.44)"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Accent Soft Dark",
+        "tonalRamp": [
+          "oklch(15% 0.03798 157.01)",
+          "oklch(26.43% 0.03798 157.01)",
+          "oklch(37.86% 0.03798 157.01)",
+          "oklch(49.29% 0.03798 157.01)",
+          "oklch(60.71% 0.03798 157.01)",
+          "oklch(72.14% 0.03798 157.01)",
+          "oklch(83.57% 0.03798 157.01)",
+          "oklch(95% 0.03798 157.01)"
+        ]
+      },
+      "danger-dark": {
+        "role": "neutral",
+        "displayName": "Danger Dark",
+        "tonalRamp": [
+          "oklch(15% 0.08932 27.59)",
+          "oklch(26.43% 0.08932 27.59)",
+          "oklch(37.86% 0.08932 27.59)",
+          "oklch(49.29% 0.08932 27.59)",
+          "oklch(60.71% 0.08932 27.59)",
+          "oklch(72.14% 0.08932 27.59)",
+          "oklch(83.57% 0.08932 27.59)",
+          "oklch(95% 0.08932 27.59)"
+        ]
+      },
+      "danger-bg-dark": {
+        "role": "neutral",
+        "displayName": "Danger Bg Dark",
+        "tonalRamp": [
+          "oklch(15% 0.03702 24.78)",
+          "oklch(26.43% 0.03702 24.78)",
+          "oklch(37.86% 0.03702 24.78)",
+          "oklch(49.29% 0.03702 24.78)",
+          "oklch(60.71% 0.03702 24.78)",
+          "oklch(72.14% 0.03702 24.78)",
+          "oklch(83.57% 0.03702 24.78)",
+          "oklch(95% 0.03702 24.78)"
+        ]
+      },
+      "focus-dark": {
+        "role": "primary",
+        "displayName": "Focus Dark",
+        "tonalRamp": [
+          "oklch(15% 0.06740 160.10)",
+          "oklch(26.43% 0.06740 160.10)",
+          "oklch(37.86% 0.06740 160.10)",
+          "oklch(49.29% 0.06740 160.10)",
+          "oklch(60.71% 0.06740 160.10)",
+          "oklch(72.14% 0.06740 160.10)",
+          "oklch(83.57% 0.06740 160.10)",
+          "oklch(95% 0.06740 160.10)"
+        ]
+      },
+      "print-white": {
+        "role": "neutral",
+        "displayName": "Print White",
+        "tonalRamp": [
+          "oklch(15% 0.00000 89.88)",
+          "oklch(26.43% 0.00000 89.88)",
+          "oklch(37.86% 0.00000 89.88)",
+          "oklch(49.29% 0.00000 89.88)",
+          "oklch(60.71% 0.00000 89.88)",
+          "oklch(72.14% 0.00000 89.88)",
+          "oklch(83.57% 0.00000 89.88)",
+          "oklch(95% 0.00000 89.88)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Observed headline typography role."
+      },
+      "brand": {
+        "displayName": "brand",
+        "purpose": "Observed brand typography role."
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Observed title typography role."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Help-dialog prose, not a universal paragraph size."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Observed label typography role."
+      },
+      "hint": {
+        "displayName": "hint",
+        "purpose": "Observed hint typography role."
+      }
+    },
+    "shadows": [
+      {
+        "name": "portrait",
+        "value": "0 8px 28px rgba(35,58,43,.1)",
+        "purpose": "Physical portrait."
+      },
+      {
+        "name": "paper",
+        "value": "0 3px 15px rgba(47,65,55,.14)",
+        "purpose": "Physical contact sheet."
+      },
+      {
+        "name": "progress",
+        "value": "0 10px 40px rgba(20,40,30,.2)",
+        "purpose": "Temporary processing overlay."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-state",
+        "value": "background-color 160ms, color 160ms, border-color 160ms, transform 160ms",
+        "purpose": "Button feedback; reduced motion disables transition."
+      },
+      {
+        "name": "active-button",
+        "value": "scale(.98)",
+        "purpose": "Pressed feedback on enabled buttons."
+      },
+      {
+        "name": "toast",
+        "value": "opacity 180ms, transform 180ms",
+        "purpose": "Notice reveal; reduced motion disables transition."
+      },
+      {
+        "name": "photo-placement",
+        "value": "180ms ease-out; opacity .5 to 1",
+        "purpose": "Repacking acknowledgement without reduced motion."
+      },
+      {
+        "name": "processing",
+        "value": "1.4s ease-in-out infinite; translateX(-50%) to translateX(50%)",
+        "purpose": "Processing feedback without reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "min-width:1500px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "max-width:1150px"
+      },
+      {
+        "name": "bounded-desktop",
+        "value": "min-width:901px"
+      },
+      {
+        "name": "two-column",
+        "value": "min-width:761px and max-width:900px"
+      },
+      {
+        "name": "phone",
+        "value": "max-width:760px"
+      }
+    ],
+    "focus": {
+      "value": "2px solid var(--focus)",
+      "offset": "4px",
+      "purpose": "Keyboard focus; counter input offset is -2px."
+    },
+    "backdrop": {
+      "value": "rgba(15,25,20,.6)",
+      "purpose": "Help-dialog backdrop."
+    },
+    "rampProvenance": "Synthesized OKLCH panel previews retain source hue and chroma; these are not CSS tokens or additional user-approved colors. Frontmatter hex values remain normative."
+  },
+  "components": [
+    {
+      "name": "primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Shipped primary action treatment.",
+      "html": "<button class=\"ds-button-primary\">Download PDF</button>",
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--radius);font-family:'Manrope Variable',sans-serif;font-size:12px;font-weight:700;line-height:1.4;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms,transform 160ms;background:var(--accent);color:var(--accent-ink);}.ds-button-primary:hover:not(:disabled){filter:brightness(.94);}.ds-button-primary:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}.ds-button-primary:active:not(:disabled){transform:scale(.98)}.ds-button-primary:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none}}"
+    },
+    {
+      "name": "secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Shipped secondary action treatment.",
+      "html": "<button class=\"ds-button-secondary\">Upload photo</button>",
+      "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--radius);font-family:'Manrope Variable',sans-serif;font-size:12px;font-weight:700;line-height:1.4;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms,transform 160ms;background:var(--surface);color:var(--ink);border-color:var(--line);}.ds-button-secondary:hover:not(:disabled){border-color:var(--strong-line);background:var(--subtle);}.ds-button-secondary:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}.ds-button-secondary:active:not(:disabled){transform:scale(.98)}.ds-button-secondary:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-secondary{transition:none}}"
+    },
+    {
+      "name": "ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Shipped ghost action treatment.",
+      "html": "<button class=\"ds-button-ghost\">Compare original</button>",
+      "css": ".ds-button-ghost{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--radius);font-family:'Manrope Variable',sans-serif;font-size:12px;font-weight:700;line-height:1.4;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms,transform 160ms;background:transparent;color:var(--muted);}.ds-button-ghost:hover:not(:disabled){background:var(--subtle);color:var(--ink);}.ds-button-ghost:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}.ds-button-ghost:active:not(:disabled){transform:scale(.98)}.ds-button-ghost:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-ghost{transition:none}}"
+    },
+    {
+      "name": "Name field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Native labeled text field.",
+      "html": "<label class=\"ds-field\"><span>Full name</span><input type=\"text\" placeholder=\"e.g. DELA CRUZ, MIGUEL A.\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:7px;font-family:'Manrope Variable', sans-serif;font-size:11px;color:var(--ink)}.ds-field input{width:100%;min-width:0;height:39px;border:1px solid var(--strong-line);border-radius:6px;background:var(--surface);color:var(--ink);padding:0 10px;font:inherit;caret-color:var(--accent)}.ds-field input::placeholder{color:var(--muted)}.ds-field input:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}@media(max-width:760px){.ds-field{font-size:12px}.ds-field input{height:44px}}"
+    },
+    {
+      "name": "Tool navigation",
+      "kind": "nav",
+      "refersTo": "tool-navigation",
+      "description": "Visual tab specimen; application keyboard behavior comes from Radix Tabs.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Editing tools\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Photo</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Attire</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Copies</button></div>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(3,1fr);height:60px;border-bottom:1px solid var(--line);padding:0 15px;gap:12px;background:var(--surface)}.ds-tab{position:relative;border:0;background:none;color:var(--muted);font-family:'Manrope Variable', sans-serif;font-size:12px;font-weight:650;padding:0;cursor:pointer}.ds-tab[aria-selected=true]{color:var(--accent)}.ds-tab[aria-selected=true]:after{content:\"\";position:absolute;bottom:-1px;height:2px;left:0;right:0;background:var(--accent)}.ds-tab:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}@media(max-width:760px){.ds-tabs{height:54px;padding:0 20px;gap:20px}}"
+    },
+    {
+      "name": "Count badge",
+      "kind": "chip",
+      "refersTo": "count-badge",
+      "description": "Passive piece count.",
+      "html": "<span class=\"ds-count\">8 pcs</span>",
+      "css": ".ds-count{display:inline-block;background:var(--accent-soft);color:var(--accent);font-family:'Manrope Variable', sans-serif;font-size:10px;padding:5px 9px;border-radius:5px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Studio container",
+      "kind": "card",
+      "refersTo": "studio-container",
+      "description": "Miniature specimen of adjacent bordered panes.",
+      "html": "<div class=\"ds-studio\"><div class=\"ds-pane\">Controls</div><div class=\"ds-stage\">Portrait</div><div class=\"ds-pane\">Sheet</div></div>",
+      "css": ".ds-studio{display:grid;grid-template-columns:1fr 1.2fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--muted);font-family:'Manrope Variable', sans-serif;font-size:12px}.ds-pane{padding:22px}.ds-stage{padding:22px;background:var(--stage);border-left:1px solid var(--line);border-right:1px solid var(--line)}"
+    },
+    {
+      "name": "Outfit choice",
+      "kind": "button",
+      "refersTo": "outfit-choice",
+      "description": "Selected attire row; blank thumbnail avoids external image dependencies in this specimen.",
+      "html": "<button class=\"ds-outfit\" aria-pressed=\"true\"><span class=\"ds-thumb\" aria-hidden=\"true\"></span><span><strong>Classic blazer</strong><small>Charcoal with ivory blouse</small></span><span class=\"ds-radio\" aria-hidden=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"m5 12 4 4L19 6\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></button>",
+      "css": ".ds-outfit{display:flex;align-items:center;text-align:left;gap:10px;min-height:76px;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font-family:'Manrope Variable', sans-serif;cursor:pointer}.ds-outfit:hover{background:var(--subtle)}.ds-outfit[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}.ds-outfit strong{display:block;font-size:11px;font-weight:750}.ds-outfit small{display:block;font-size:9px;line-height:1.6;margin-top:4px;color:var(--muted)}.ds-thumb{width:48px;height:52px;flex-shrink:0;border-radius:4px;background:#e3e8e5}.ds-radio{display:grid;place-items:center;width:17px;height:17px;margin-left:auto;border:1px solid var(--accent);border-radius:50%;background:var(--accent);color:var(--accent-ink);flex-shrink:0}.ds-outfit:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}.ds-outfit:active{transform:scale(.98)}@media(min-width:901px){.ds-outfit strong{font-size:12px}.ds-outfit small{font-size:10px}}@media(max-width:760px){.ds-outfit{min-height:85px;padding:12px;gap:13px}.ds-outfit strong{font-size:13px}.ds-outfit small{font-size:11px}.ds-thumb{width:55px;height:58px}.ds-radio{width:20px;height:20px}}"
+    },
+    {
+      "name": "Copy counter",
+      "kind": "custom",
+      "refersTo": "copy-counter",
+      "description": "Native 0–99 numeric entry with increment/decrement buttons; application supplies events and limits.",
+      "html": "<div class=\"ds-counter\"><button aria-label=\"Remove one copy\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button><input type=\"number\" min=\"0\" max=\"99\" value=\"4\" aria-label=\"Pieces\"><button aria-label=\"Add one copy\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path d=\"M5 12h14M12 5v14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button></div>",
+      "css": ".ds-counter{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface);color:var(--ink)}.ds-counter button{display:grid;place-items:center;width:26px;height:32px;border:0;background:none;padding:0;color:inherit;cursor:pointer}.ds-counter button:hover:not(:disabled){background:var(--subtle)}.ds-counter button:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}.ds-counter button:active:not(:disabled){transform:scale(.98)}.ds-counter button:disabled{opacity:.45;cursor:not-allowed}.ds-counter input{appearance:textfield;width:25px;height:30px;padding:0;border:0;background:transparent;text-align:center;font-family:'Manrope Variable', sans-serif;font-size:12px;font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums;outline-offset:-2px}.ds-counter input::-webkit-inner-spin-button,.ds-counter input::-webkit-outer-spin-button{appearance:none;margin:0}.ds-counter input:focus-visible{outline:2px solid var(--focus)}@media(max-width:760px){.ds-counter button{width:39px;height:42px}.ds-counter input{width:33px;height:40px;font-size:14px}}"
+    },
+    {
+      "name": "Print paper",
+      "kind": "custom",
+      "refersTo": "print-paper",
+      "description": "White paper surface; screen dimensions are a specimen, not export measurements.",
+      "html": "<div class=\"ds-paper-stage\"><div class=\"ds-paper\" aria-label=\"Empty white paper preview\"></div></div>",
+      "css": ".ds-paper-stage{display:flex;justify-content:center;padding:16px 23px;background:var(--surface)}.ds-paper{width:100%;max-width:280px;aspect-ratio:210 / 297;background:#ffffff;box-shadow:0 3px 15px rgba(47,65,55,.14);flex-shrink:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Photo Studio Contact Sheet",
+    "overview": "The approved photo-studio / contact-sheet direction makes the portrait and physical print sheet the visual anchors. Quiet green controls, cool neutral surfaces and precise borders support an editing task without competing with the photograph. The geometric stacked-photo logo is the original Porma Studio identity used by this build.\n\nThis document extracts src/styles.css, src/App.tsx, src/main.tsx and public/logo.svg. The metaphor and code-first direction were user-approved; descriptive names, named rules and numerical implementation choices below document the resulting code, not additional user decisions. This is regular CSS with semantic custom properties, not an official branded design system.",
+    "keyCharacteristics": [
+      "A portrait-first workspace with a physical contact-sheet preview.",
+      "Border-based grouping and restrained tonal layering.",
+      "Forest accents in light mode and mint accents in dark mode.",
+      "Compact Manrope typography, with tabular numerals for changing values.",
+      "Responsive tool navigation and a persistent phone export action."
+    ],
+    "rules": [
+      {
+        "name": "The Printed White Rule",
+        "body": "Keep the portrait canvas and printed paper white in both themes; theme the surrounding editor surfaces instead.",
+        "section": "colors"
+      },
+      {
+        "name": "The Selected State Rule",
+        "body": "Use the accent with its soft surface for selection, and the solid accent treatment for the primary action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Count Alignment Rule",
+        "body": "Use tabular numerals for copy inputs, totals, range readouts, count badges and pagination.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Depth Rule",
+        "body": "Use diffuse shadows to distinguish physical portrait and paper previews; keep the main editor grouped by borders and surface tones.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the semantic light and dark token pairings when extending a component.",
+      "Do keep the printed paper and portrait canvas white in either theme.",
+      "Do retain visible tool tabs above the portrait on phones and the fixed export action with safe-area clearance.",
+      "Do use real image assets for the portrait and attire, and SVG icons for interface actions.",
+      "Do show quantities in pcs and retain tabular numerals where values change.",
+      "Do honor reduced motion and keep keyboard focus visible."
+    ],
+    "donts": [
+      "Don't turn the working editor into a decorative card stack or a marketing composition.",
+      "Don't replace the approved studio direction with glow or decorative gradients.",
+      "Don't derive physical photo size from screen pixels or shrink printed photos to fit a page.",
+      "Don't present clothing overlays as face or body generation, or imply official passport acceptance."
+    ]
+  }
+}
