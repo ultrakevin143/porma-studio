@@ -17,6 +17,8 @@ const OUTFITS = [
   { id: 'original', title: 'Keep original', detail: 'Your own clothing', image: null },
   { id: 'suit', title: 'Suit & tie', detail: 'Navy jacket, white shirt', image: '/assets/suit-template.png' },
   { id: 'blazer', title: 'Classic blazer', detail: 'Charcoal with ivory blouse', image: '/assets/blazer-template.png' },
+  { id: 'tuxedo-men', title: 'Men’s tuxedo', detail: 'Black satin, bow tie', image: '/assets/tuxedo-men-template.png' },
+  { id: 'tuxedo-women', title: 'Women’s tuxedo', detail: 'Ivory jacket, ribbon bow', image: '/assets/tuxedo-women-template.png' },
 ] as const;
 
 function Range({ label, value, onChange, min, max, step = 1, suffix = '' }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; suffix?: string }) {

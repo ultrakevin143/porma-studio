@@ -43,3 +43,9 @@ Layer fitting tools, 22 October 2026:
 - Bounded adjustment history with one undo step per direct gesture, redo, and keyboard shortcuts. Uploading a new source resets this history. Removal/restoration and copy quantities remain separate from adjustment history.
 - Export and worker/live previews share rotated garment painting. Selection frames and handles are never exported.
 - Unit coverage includes grouped history, redo branching, cancellation, transform limits, and collar anchoring. Browser coverage includes all four mouse resize handles, independent layers, rotation in exported pixels, responsive aspect ratios, 44px touch handles, cancellation, and offline editing/export. Touch checks use Chromium emulation, not a physical phone.
+
+Additional tuxedo options, 22 October 2026:
+
+- Men's black tuxedo with satin lapels/bow tie and women's ivory tuxedo with black lapels/ribbon bow. Both are separate transparent 1254px square generated assets using the original outfits as composition references. Prompts are in branding/tuxedo-prompts.md.
+- Both use the existing independent-layer transform, rotation, history, and export pipeline. All four clothing styles remain available alongside Keep original.
+- Production build and targeted browser checks passed: transparent upper/neck pixels with opaque shirt/jacket pixels, selection, resize/undo, distinct 600×600 exports, 320px no-overflow layout, and offline selection with both assets precached.

@@ -2,7 +2,7 @@ import { paintPhoto } from './paint-photo';
 
 export type PhotoSettings = {
   zoom: number; x: number; y: number; brightness: number;
-  background: string; outfit: 'original' | 'suit' | 'blazer';
+  background: string; outfit: 'original' | 'suit' | 'blazer' | 'tuxedo-men' | 'tuxedo-women';
   outfitY: number; outfitX: number; outfitScale: number; outfitRotation: number;
   nameEnabled: boolean; name: string;
 };
