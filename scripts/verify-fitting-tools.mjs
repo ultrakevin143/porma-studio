@@ -14,7 +14,8 @@ async function open(p) {
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{window.fitHeartbeat={last:performance.now(),maxGap:0};setInterval(()=>{const now=performance.now();window.fitHeartbeat.maxGap=Math.max(window.fitHeartbeat.maxGap,now-window.fitHeartbeat.last);window.fitHeartbeat.last=now;},50);});
   await p.goto(base); await p.getByRole('tab',{name:'Attire',exact:true}).click();
-  await p.getByRole('button',{name:/Suit & tie/}).click(); await ready(p);
+  await p.getByRole('button',{name:/Suit & tie/}).click();
+  await p.getByText('Precise adjustments',{exact:true}).click(); await ready(p);
 }
 async function drag(p,locator,dx,dy,at=.5) {
   await locator.scrollIntoViewIfNeeded(); const b=await locator.boundingBox();
@@ -43,18 +44,18 @@ try {
   const p=await browser.newPage({viewport:{width:1366,height:900},serviceWorkers:'block'});await open(p);
   assert.equal(await p.locator('.transform-handle').count(),9);
   await drag(p,p.locator('.edge-dot.e'),18,0);
-  const wide=await val(p,'Outfit width'),aspect=await val(p,'Outfit length');
+  const wide=await val(p,'Width'),aspect=await val(p,'Length');
   assert.ok(wide>112);assert.ok(Math.abs(wide*aspect/100-112)<.1,'Side dot changes width without changing length in pixels');
   await tool(p,'Undo photo adjustment').click();
   await drag(p,p.locator('.edge-dot.s'),0,12);
-  assert.equal(await val(p,'Outfit width'),112);assert.ok(await val(p,'Outfit length')>100);
+  assert.equal(await val(p,'Width'),112);assert.ok(await val(p,'Length')>100);
   await tool(p,'Undo photo adjustment').click();
-  await drag(p,p.locator('.rotation-dot'),16,0);assert.notEqual(await val(p,'Outfit rotation'),0);
+  await drag(p,p.locator('.rotation-dot'),16,0);assert.notEqual(await val(p,'Rotation'),0);
   await tool(p,'Undo photo adjustment').click();
-  await drag(p,p.locator('.transform-edge.w'),7,0,.15);assert.ok(await val(p,'Outfit position')>1.5);
+  await drag(p,p.locator('.transform-edge.w'),7,0,.15);assert.ok(await val(p,'Horizontal position')>1.5);
   await tool(p,'Undo photo adjustment').click();
   await p.locator('.outfit-drag-surface').focus();await p.keyboard.press('ArrowRight');
-  assert.equal(await val(p,'Outfit position'),1,'Keyboard motion does not stick to center snap');
+  assert.equal(await val(p,'Horizontal position'),1,'Keyboard motion does not stick to center snap');
   await tool(p,'Undo photo adjustment').click();
   results.push('Eight resize handles, independent stretching, rotation dot, draggable outline, keyboard movement');
 
@@ -91,9 +92,9 @@ try {
   await tool(p,'Erase').click();await brush(p);
   const combined=await save(p,'fit-warp-erased');assert.notDeepEqual(combined,warped);
   await tool(p,'Transform').click();
-  await p.locator('.range-field').filter({hasText:'Outfit rotation'}).locator('input').fill('8');
+  await p.locator('.range-field').filter({hasText:'Rotation'}).locator('input').fill('8');
   assert.notDeepEqual(await save(p,'fit-rotated-mask'),combined);
-  await p.locator('.range-field').filter({hasText:'Outfit rotation'}).locator('input').fill('0');
+  await p.locator('.range-field').filter({hasText:'Rotation'}).locator('input').fill('0');
   await tool(p,'Erase').click();await tool(p,'Restore all clothing').click();
   await tool(p,'Warp').click();await tool(p,'Reset warp').click();
 

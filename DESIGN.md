@@ -142,7 +142,7 @@ This document extracts src/styles.css, src/App.tsx, src/main.tsx and public/logo
 - Border-based grouping and restrained tonal layering.
 - Forest accents in light mode and mint accents in dark mode.
 - Compact Manrope typography, with tabular numerals for changing values.
-- Responsive tool navigation and a persistent phone export action.
+- Responsive canvas tools, a bounded desktop settings scroller, and normal phone page flow.
 
 ## Colors
 
@@ -194,11 +194,11 @@ Metadata is usually (10–11px); mobile copy labels grow to (14px). These are ob
 
 The canvas is centered at maximum width (1520px) with outer gutters from the gutter token. The actual header is (76px). Three adjacent panes use a (290px) inspector, flexible portrait area with minimum width (300px), and sheet pane spanning (275–330px). Above (1500px) they become (310px), a flexible minimum (350px), and (350px). These are implemented dimensions; the direction contract's earlier header and inspector dimensions were provisional.
 
-Above (900px), editor height is calc(100dvh - 220px), bounded by (530px) and (760px), with a bottom export row (76px). The inspector body scrolls internally while its tabs and privacy footer stay outside that region. Portrait and paper previews adapt to the available height. Paper preview width is bounded between (160px) and (280px), retaining a useful size in short desktop windows. Frontmatter spacing records recurring CSS measurements, not an enforced arithmetic grid.
+Above (900px), the root occupies 100dvh in a flex column. The header and heading consume their natural rows; the editor fills the remaining height with minmax(0,1fr) and a (64px) export row. The settings region has min-height:0, a visible scrollbar and stable gutter. Its tabs and compact privacy footer remain outside that region. The portrait scales proportionally within its available stage; paper remains secondary. At heights at or below (680px), header/heading chrome condenses. At extreme heights at or below (480px), the shell falls back to one ordinary page scroller.
 
 At (1150px) and below, gutters become (22px) and panes tighten. From (761px) through (900px), the inspector occupies the left column and portrait and sheet stack in the right. At (760px) and below, gutters become (16px), the header becomes (66px), and Edit photo / Print sheet is the top-level view switch. In Edit photo, Photo / Attire / Copies tabs sit above the portrait and active controls follow the preview. Print sheet hides the portrait and tool tabs, retaining copy controls below the paper.
 
-On phones export is fixed (16px) from either side and max(10px, env(safe-area-inset-bottom)) from the bottom. Main content reserves (90px) below it; notices and progress sit above export. The minimum page width is (320px). Screen dimensions never establish printable photo size.
+Phones use normal document scrolling without an internal settings scroller or floating export bar. Outfit choices precede the portrait while choosing; after selection, the portrait and compact tool row lead, followed by the selected-outfit inspector. Export follows the controls. The minimum page width is (320px). Screen dimensions never establish printable photo size.
 
 ## Elevation & Depth
 
@@ -241,13 +241,13 @@ Text fields and selects use surface, ink, stronger boundary and field corners. H
 
 ### Navigation
 
-Radix Tabs provides Photo / Attire / Copies behavior. Active tabs use accent text and a (2px) underline; the strip is (60px) high, then (54px) on phones. Phone view and portrait-size switches use softly filled selected segments. Theme controls expose pressed states. Phosphor SVG icons accompany text or accessible action labels.
+Radix Tabs provides Photo / Attire / Copies behavior. Active tabs use accent text and a (2px) underline; the strip is (48px) on desktop and (54px) on phones. The selected task determines the edited layer; there is no duplicate Photo/Attire switch. Phone view and portrait-size switches use softly filled selected segments. Theme controls expose pressed states. Phosphor SVG icons accompany text or accessible action labels.
 
 ### Portrait and Contact Sheet
 
 The portrait is a real composited image with optional dashed framing guides. Paper retains its selected physical aspect ratio and places photos proportionally from layout measurements. Mixed quantities repack the sheet and add pages as needed. The primary visual endpoint is PDF download. The synthetic sample is identified in the interface and sample downloads.
 
-The compact toolbar above the portrait selects Photo or Attire and exposes adjustment undo/redo. The selection uses the existing soft accent segment treatment. Four (44px × 44px) transparent hit targets carry (11px) square resize markers with an accent outline. A one-pixel accent frame follows the visible selected layer; it is an editing aid and never appears in downloads. Handles stay inside the photo so cropped clothing remains adjustable. Dragging a layer and resizing it are separate gestures, each grouped into one undo step. Attire rotation uses a labeled slider in Fine-tune the fit. On desktop, the portrait fits its stage's available height and width without changing its aspect ratio; small phones reduce its size while retaining touch targets.
+The preview header groups undo/redo and framing guides. Four corner targets resize the photo; attire adds side stretch dots, a rotation dot and a nine-point warp grid. Every fitting point has a 44px hit area. A single contextual tool row sits above the portrait, and the task tab selects its layer. The size selector and compare/save actions share a compact preview footer on desktop. Guides never appear in downloads.
 
 ## Do's and Don'ts
 
@@ -255,7 +255,7 @@ The compact toolbar above the portrait selects Photo or Attire and exposes adjus
 
 - **Do** preserve the semantic light and dark token pairings when extending a component.
 - **Do** keep the printed paper and portrait canvas white in either theme.
-- **Do** retain visible tool tabs above the portrait on phones and the fixed export action with safe-area clearance.
+- **Do** retain visible tool tabs and a compact tool row above the portrait on phones, with normal page scrolling and unobstructed export.
 - **Do** use real image assets for the portrait and attire, and SVG icons for interface actions.
 - **Do** show quantities in pcs and retain tabular numerals where values change.
 - **Do** honor reduced motion and keep keyboard focus visible.
@@ -269,8 +269,10 @@ The compact toolbar above the portrait selects Photo or Attire and exposes adjus
 
 ## Attire fitting tools
 
-The desktop sidebar keeps a two-column Transform / Warp / Erase / Restore group under the tabs. Phones place the same tools in a four-button row below Photo / Attire, with brush size and recovery nearby. Selected segments use an explicit border and raised surface; in dark mode, active controls are brighter slate while secondary text remains legible. References: 21st.dev’s Ruixen UI Segmented Button Group and shadcn/ui persistent Menubar; code remains original.
+The selected-outfit inspector shows a thumbnail/name, Change outfit and common position/width controls. The full catalogue opens only on request. Precise adjustments discloses horizontal position, rotation and length. Erase/Restore display brush settings, while Warp exposes its reset action. Tools occupy a four-button contextual row above the canvas in both device classes, without a sticky palette covering settings. Dark selected segments remain brighter slate with explicit boundaries.
 
-Attire fitting uses a larger, uncropped preview. Eight resize targets, a separate rotation dot, and nine warp points use 44px hit areas. Editing guides use dark forest against the white photo in either theme. The print preview stays paper-white. Desktop panes expand vertically to retain the export bar; on phones, the fitting workspace places export after the controls so it cannot obscure the neck or handles.
+Eight resize targets, a separate rotation dot, and nine warp points use 44px hit areas. Editing guides use dark forest against the white photo in either theme. The print preview stays paper-white. Each gesture is one undo step. Mask and mesh painting is shared by preview, worker and exports.
 
-Erase and Restore are reversible clothing-mask brushes with adjustable size, cursor feedback, keyboard stamping, and one history step per stroke. They preserve the underlying photo. Warp deforms a bounded, nonfolding clothing mesh; output uses the same mesh and mask as the preview. Guide lines, points, and the cursor are never exported.
+## Skin tone and lighting
+
+Photo settings include Enhance lighting, Natural light, Brightness, Warmth and Reset lighting. The preset uses brightness104, naturalLight35 and warmth3. Natural light lifts shadows with highlight protection; warmth shifts midtone temperature while retaining black/white points. The correction applies to portrait pixels before compositing the added garment, background replacement and name strip. It changes no geometry or spatial texture and does not classify skin. Neutral settings use the original rendering path. A bounded three-layer cache keeps repeated canvas painting inexpensive.

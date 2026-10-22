@@ -21,7 +21,7 @@ await page.getByRole('button', { name: /Suit & tie/ }).click();
 await page.waitForFunction(() => document.querySelector('.outfit-drag-surface canvas')?.style.opacity === '1');
 await page.getByRole('button', { name: /^Move attire\./ }).focus();
 await page.keyboard.press('ArrowDown');
-assert.equal(await page.locator('.range-field').filter({ hasText: 'Outfit height' }).locator('input').inputValue(), '27');
+assert.equal(await page.locator('.range-field').filter({ hasText: 'Vertical position' }).locator('input').inputValue(), '27');
 await page.getByRole('tab', { name: 'Copies' }).click();
 await page.getByRole('spinbutton', { name: '1 × 1 pieces' }).fill('7');
 await page.waitForTimeout(300);

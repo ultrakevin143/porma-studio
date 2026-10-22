@@ -24,9 +24,10 @@ try {
     assert.equal(alpha.width, alpha.height); assert.ok(alpha.width >= 1000);
     assert.equal(alpha.upper, 0); assert.equal(alpha.neck, 0);
     assert.ok(alpha.shirt > 240 && alpha.jacket > 240);
+    if (!(await page.getByRole('button', {name:new RegExp(label)}).count())) await page.getByRole('button',{name:'Change outfit',exact:true}).click();
     await page.getByRole('button', { name: new RegExp(label) }).click();
     await page.waitForFunction(() => !document.querySelector('.portrait-image.updating') && document.querySelector('.outfit-drag-surface canvas')?.style.opacity === '1');
-    assert.equal(await page.getByRole('button', { name: new RegExp(label) }).getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('.selected-outfit').innerText(),new RegExp(label));
     await page.getByRole('button', { name: /^Resize attire from bottom right/ }).focus();
     await page.keyboard.press('ArrowRight');
     await page.getByRole('button', { name: 'Undo photo adjustment' }).click();
@@ -38,14 +39,14 @@ try {
     const bytes = await readFile(file);
     assert.equal(bytes.readUInt32BE(16), 600); assert.equal(bytes.readUInt32BE(20), 600);
     exports.push(bytes);
-    await page.screenshot({ path: `.impeccable/review/${id}-desktop.png`, fullPage: true });
+    if(process.env.PORMA_SKIP_CAPTURE!=='1') await page.screenshot({ path: `.impeccable/review/${id}-desktop.png`, fullPage: true });
     results.push({ outfit: label, realAlpha: alpha, selectionResizeUndoExport: true });
   }
   assert.notDeepEqual(exports[0], exports[1], 'Both styles must produce different exported photos');
   await page.setViewportSize({ width: 320, height: 740 });
   await page.getByRole('button', { name: 'Use dark theme' }).click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
-  await page.screenshot({ path: '.impeccable/review/tuxedo-phone-dark.png', fullPage: true });
+  if(process.env.PORMA_SKIP_CAPTURE!=='1') await page.screenshot({ path: '.impeccable/review/tuxedo-phone-dark.png', fullPage: true });
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -54,6 +55,7 @@ try {
   await page.reload();
   await page.getByRole('tab', { name: 'Attire', exact: true }).click();
   for (const label of ['Men’s tuxedo', 'Women’s tuxedo']) {
+    if (!(await page.getByRole('button', {name:new RegExp(label)}).count())) await page.getByRole('button',{name:'Change outfit',exact:true}).click();
     await page.getByRole('button', { name: new RegExp(label) }).click();
     await page.waitForFunction(() => !document.querySelector('.portrait-image.updating') && document.querySelector('.outfit-drag-surface canvas')?.style.opacity === '1');
   }

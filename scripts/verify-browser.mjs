@@ -20,7 +20,7 @@ await page.getByRole('tab', { name: 'Attire' }).click();
 await page.getByRole('button', { name: /Suit & tie/ }).click();
 await page.waitForTimeout(500);
 if (!skipCaptures) await page.screenshot({ path: '.impeccable/review/desktop-attire.png', fullPage: true });
-assert.equal(await page.getByRole('button', { name: /Suit & tie/ }).getAttribute('aria-pressed'), 'true');
+assert.match(await page.locator('.selected-outfit').innerText(),/Suit & tie/);
 await page.getByRole('tab', { name: 'Copies' }).click();
 await page.getByRole('spinbutton', { name: '1 × 1 pieces' }).fill('8');
 await page.getByRole('spinbutton', { name: '2 × 2 pieces' }).fill('4');

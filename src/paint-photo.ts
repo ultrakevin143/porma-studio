@@ -2,6 +2,7 @@ import { compositionGeometry } from './composition.mjs';
 import type { PhotoSettings } from './photo';
 import { drawWarpedGarment, warpActive } from './warp.mjs';
 import { maskedGarment } from './garment-mask';
+import { paintPortrait } from './photo-lighting';
 
 type PortraitImage = (HTMLImageElement | ImageBitmap);
 export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -11,9 +12,7 @@ export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRender
   ctx.fillRect(0, 0, width, height);
   const geometry = compositionGeometry(image, settings, width, height, garment);
   const p = geometry.photo;
-  ctx.filter = `brightness(${original ? 100 : settings.brightness}%)`;
-  ctx.drawImage(image, p.x, p.y, p.width, p.height);
-  ctx.filter = 'none';
+  paintPortrait(ctx,image,p,settings,width,height,original);
   if (garment && geometry.garment) {
     const g = geometry.garment;
     const fabric = maskedGarment(garment,settings.outfitErase,width);

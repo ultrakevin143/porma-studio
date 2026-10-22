@@ -56,3 +56,10 @@ Advanced attire editing and dark theme, 22 October 2026:
 - Desktop tools are under the tabs; phone tools sit below the layer selector. Neutral charcoal/slate dark surfaces replace the former green cast. The mobile export bar no longer obscures the fitting canvas; desktop panes expand to retain downloads.
 - Production build, 14 unit tests, transform regression, upload/mixed-sheet regression, and dedicated mesh raster checks passed locally. Advanced browser checks cover garment-only pixel changes, mask restoration/history, 44px targets, 320/390/768/1366px light/dark layouts, touch interruption, and offline PNG/PDF export. Physical-phone testing remains outstanding.
 - Design references from 21st.dev are recorded in THIRD_PARTY.md; no remote component scripts were added.
+
+Scrolling/layout correction and natural lighting, 22 October 2026:
+
+- Removed the oversized attire-height override and sticky sidebar tools. Desktop root/main/editor form a bounded viewport with one settings scroller; native wheel reaches the first and last control while portrait and export remain visible. At extremely short heights the shell falls back to normal page flow. Phone layout uses one document scroller.
+- Outfit selection collapses to a selected summary with Change outfit. Common fit controls appear immediately, advanced numeric controls use a disclosure, and editing modes sit above the canvas. Task tabs now own layer selection. Labels distinguish position from scale.
+- Added Skin tone & lighting: a reversible one-click preset, shadow lift, brightness, warmth and reset. Corrections run on portrait pixels locally and share the preview/worker/export pipeline. Texture, geometry, alpha and black/white points are preserved by the tonal operation. No skin detector or generated facial detail is used.
+- Production build, 17 unit tests, wheel/layout tests at 1366×577, 1024×633 and 1366×900, 320/390px phone layouts, lighting export/undo/redo/reset, offline PNG/PDF, existing transform/warp/erase/touch regressions and upload/mixed-sheet regressions passed locally. Phone checks use Chromium emulation. Layout detector returned no findings.

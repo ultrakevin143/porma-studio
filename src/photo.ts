@@ -3,7 +3,7 @@ import { paintPhoto } from './paint-photo';
 export type OutfitWarp = { origin: number[]; axisX: number[]; axisY: number[]; offsets: { x: number; y: number }[] };
 export type EraseStroke = { points: number[][]; radius: number; restore: boolean };
 export type PhotoSettings = {
-  zoom: number; x: number; y: number; brightness: number;
+  zoom: number; x: number; y: number; brightness: number; naturalLight: number; warmth: number;
   background: string; outfit: 'original' | 'suit' | 'blazer' | 'tuxedo-men' | 'tuxedo-women';
   outfitY: number; outfitX: number; outfitScale: number; outfitRotation: number; outfitAspect: number; outfitWarp: OutfitWarp | null; outfitErase: EraseStroke[];
   nameEnabled: boolean; name: string;
