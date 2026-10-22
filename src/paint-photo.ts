@@ -1,0 +1,31 @@
+import { compositionGeometry } from './composition.mjs';
+import type { PhotoSettings } from './photo';
+
+type PortraitImage = (HTMLImageElement | ImageBitmap);
+export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  image: PortraitImage, garment: PortraitImage | undefined, settings: PhotoSettings,
+  width: number, height: number, original = false) {
+  ctx.fillStyle = original ? '#ffffff' : settings.background;
+  ctx.fillRect(0, 0, width, height);
+  const geometry = compositionGeometry(image, settings, width, height, garment);
+  const p = geometry.photo;
+  ctx.filter = `brightness(${original ? 100 : settings.brightness}%)`;
+  ctx.drawImage(image, p.x, p.y, p.width, p.height);
+  ctx.filter = 'none';
+  if (garment && geometry.garment) {
+    const g = geometry.garment;
+    ctx.drawImage(garment, g.x, g.y, g.width, g.height);
+  }
+  if (!original && settings.nameEnabled && settings.name.trim()) {
+    const strip = width * .10;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, height - strip, width, strip);
+    ctx.fillStyle = '#111111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let fontSize = width * .037;
+    ctx.font = `700 ${fontSize}px Manrope Variable, sans-serif`;
+    const text = settings.name.trim();
+    while (ctx.measureText(text).width > width * .94 && fontSize > width * .015) {
+      fontSize -= .5; ctx.font = `700 ${fontSize}px Manrope Variable, sans-serif`;
+    }
+    ctx.fillText(text, width / 2, height - strip / 2, width * .94);
+  }
+}

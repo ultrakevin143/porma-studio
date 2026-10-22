@@ -37,7 +37,7 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 - JPG, PNG, and WebP upload with type, byte-size, and decoded-image limits.
 - Crop/zoom, horizontal/vertical position, and brightness controls.
 - Original clothing, navy suit and tie, or charcoal blazer. Width, position, and height are adjustable.
-- Optional on-device background removal with white, pale blue, and gray replacement backgrounds.
+- Optional on-device background removal in a dedicated worker, with cancellation and white, pale blue, and gray replacement backgrounds.
 - Independent 0-99 piece counts for 1x1, 2x2, and 35x45 mm passport-style photos.
 - Optional name strip inside the selected physical photo boundary.
 - A4, short bond (Letter), long bond (8.5x13 inches), and 4x6-inch photo paper.
@@ -48,7 +48,9 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 
 ## Practical limits
 
-Clothes are transparent photographic overlays, not generative AI clothing replacement. They need manual collar/shoulder fitting and may overlap long hair or existing clothes. This version does not automatically detect faces or certify photo quality. Background removal is optional; its first use downloads a model and runs locally, with visible errors if unavailable. Offline editing and PDF export are cached; offline background removal is not guaranteed.
+Clothes are transparent photographic overlays, not generative AI clothing replacement. They need manual collar/shoulder fitting and may overlap long hair or existing clothes. Square and passport-style formats share portrait/outfit alignment; the taller format reveals more above and below the square crop. Zoom can go below 1× to leave more headroom. This version does not automatically detect faces or certify photo quality.
+
+Background removal is optional; its first use downloads a model and runs locally in a dedicated worker so inference cannot block the editor. Cancel terminates that worker and keeps the original photo. Processing stops with recovery instructions after three minutes or on failure. Large source photos are proportionally reduced to a maximum 2048-pixel edge for removal to bound memory; the original remains available. Browsers without worker image processing retain editing/export and show an explanation instead of running inference on the main thread. Offline editing and PDF export are cached; offline background removal is not guaranteed.
 
 Photos and edits are held in memory and cleared on refresh. Download before refreshing, installing an update, or closing the page. No portraits are sent to a server. The app downloads its background-removal model and engine from the library's asset hosts. The generated sample is explicitly labeled synthetic.
 
@@ -60,7 +62,7 @@ Use the matching paper size and **Actual size / 100%**. Turn off Fit to page. Ou
 
 ## Verification
 
-`npm test` checks mixed-size layout, exact dimensions, copy preservation, pagination, bounds, and non-overlap. `npm run build` runs TypeScript and the production/PWA build. Browser verification is documented under `.impeccable/review/` when present.
+`npm test` checks mixed-size layout, exact dimensions, copy preservation, pagination, bounds, non-overlap, format alignment, and preview/export geometry. `npm run build` runs TypeScript and the production/PWA build. Against `npm run preview -- --port 4176`, run `node scripts/verify-background.mjs` for real inference with a page heartbeat, cancellation, retry, and restoration; `node scripts/verify-background-recovery.mjs` checks worker failure, unsupported browsers, and cancelling actual inference on an emulated phone viewport. Set `PORMA_TEST_URL` to target another server. Browser verification is documented under `.impeccable/review/` when present.
 
 ## Assets and attribution
 

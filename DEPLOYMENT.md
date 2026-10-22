@@ -22,3 +22,11 @@ Live checks completed on 22 October 2026:
 - The cached hosted app reloads with the tab offline and downloads a PDF offline.
 
 Browser test captures and sample PDFs are stored locally under .impeccable/review and are excluded from Git and deployment uploads.
+
+Background-removal regression fix, 22 October 2026:
+
+- Inference now runs in its own worker, with a Cancel action, a three-minute watchdog, bounded input resolution, and worker cleanup on failure/unmount. Unsupported browsers retain editing and downloads without a main-thread inference fallback.
+- Portrait and clothing geometry is shared between previews/exports. Switching square/passport-style formats preserves their alignment; zoom now allows 0.5× for extra headroom.
+- Local production-build inference completed in 58.7 seconds with a maximum page-heartbeat gap of 82.6 ms. Cancel/retry, replacement color, and original-background restoration passed.
+- Cancelling actual inference in an emulated 390px Chromium viewport restored controls in 104 ms; the worker closed after 2093 ms and could not apply stale output. Worker-load failure and unsupported OffscreenCanvas recovery passed.
+- TypeScript/production build, five unit tests, browser export/layout checks from 320–1366px, and offline reload/PDF checks passed. Phone checks use emulation; a physical phone was not tested.

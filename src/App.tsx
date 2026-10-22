@@ -58,6 +58,7 @@ export default function App() {
   const previewUrls = useRef<string[]>([]);
   const uploadSequence = useRef(0);
   const removalSequence = useRef(0);
+  const removalTask = useRef<{ worker: Worker; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const paper = PAPERS[paperId];
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const selectedSize = PHOTO_SIZES.find(s => s.id === previewSize)!;
@@ -115,7 +116,13 @@ export default function App() {
     return () => { disposed = true; };
   }, [showOriginal, originalSource, selectedSize, settings]);
   useEffect(() => { if (!notice) return; const timeout = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(timeout); }, [notice]);
-  useEffect(() => () => { for (const url of objectUrls.current) { forgetImage(url); URL.revokeObjectURL(url); } for (const url of previewUrls.current) URL.revokeObjectURL(url); }, []);
+  useEffect(() => () => {
+    ++removalSequence.current;
+    removalTask.current?.worker.terminate();
+    clearTimeout(removalTask.current?.timeout);
+    for (const url of objectUrls.current) { forgetImage(url); URL.revokeObjectURL(url); }
+    for (const url of previewUrls.current) URL.revokeObjectURL(url);
+  }, []);
 
   async function upload(file?: File) {
     if (!file || busy) return;
@@ -137,22 +144,49 @@ export default function App() {
     } catch (e) { forgetImage(url); URL.revokeObjectURL(url); setError((e as Error).message); }
     if (fileInput.current) fileInput.current.value = '';
   }
-  async function removeBackground() {
-    if (busy || cutout) return;
+  function cancelBackground() {
+    ++removalSequence.current;
+    removalTask.current?.worker.terminate();
+    clearTimeout(removalTask.current?.timeout);
+    removalTask.current = null;
+    setBusy(''); setProgress(''); setNotice('Background removal cancelled. Your photo is unchanged.');
+  }
+  function removeBackground() {
+    if (busy || cutout || removalTask.current) return;
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') {
+      setError('Background removal needs a browser with worker image processing. Try a recent Chrome, Edge, Firefox, or Safari. You can still edit and download your original photo.');
+      return;
+    }
     const sequence = ++removalSequence.current;
     setBusy('background'); setError(''); setProgress('Loading the on-device background tool...');
+    let finished = false;
+    const finish = (message?: string) => {
+      if (finished || sequence !== removalSequence.current) return;
+      finished = true;
+      removalTask.current?.worker.terminate();
+      clearTimeout(removalTask.current?.timeout);
+      removalTask.current = null;
+      setBusy(''); setProgress('');
+      if (message) setError(message);
+    };
+    const failureMessage = 'The background tool could not finish. Check your connection for its first model download, then try again. Your original photo is still available.';
     try {
-      const { removeBackground } = await import('@imgly/background-removal');
-      const input = await fetch(originalSource).then(r => r.blob());
-      const result = await removeBackground(input, {
-        model: 'isnet_quint8', device: 'cpu',
-        progress: (key, current, totalBytes) => { if (sequence === removalSequence.current) setProgress(key.startsWith('fetch') ? `Downloading model: ${Math.round(current / Math.max(1, totalBytes) * 100)}%. Your photo stays here.` : 'Separating your portrait from the background...'); },
-      });
-      if (sequence !== removalSequence.current) return;
-      const url = URL.createObjectURL(result); objectUrls.current.push(url);
-      setSource(url); setCutout(true); setNotice('Background removed. Choose a background color below.');
-    } catch { setError('The background tool could not finish. Check your connection for its first model download, then try again. Your original photo is still available.'); }
-    finally { if (sequence === removalSequence.current) { setBusy(''); setProgress(''); } }
+      // Never fall back to main-thread inference: it can block Chrome's UI for minutes.
+      const worker = new Worker(new URL('./background.worker.ts', import.meta.url), { type: 'module' });
+      const timeout = setTimeout(() => finish('Background removal took longer than three minutes and was stopped. Your photo is unchanged. Try a smaller photo or another device.'), 180000);
+      removalTask.current = { worker, timeout };
+      worker.onmessage = (event: MessageEvent<{ type: string; message?: string; result?: Blob }>) => {
+        if (sequence !== removalSequence.current || removalTask.current?.worker !== worker) return;
+        if (event.data.type === 'progress') { setProgress(event.data.message || 'Separating your portrait from the background...'); return; }
+        if (event.data.type === 'complete' && event.data.result instanceof Blob) {
+          const url = URL.createObjectURL(event.data.result); objectUrls.current.push(url);
+          setSource(url); setCutout(true); setNotice('Background removed. Choose a background color below.');
+          finish();
+        } else finish(failureMessage);
+      };
+      worker.onerror = () => finish(failureMessage);
+      worker.postMessage({ source: originalSource });
+    } catch { finish(failureMessage); }
   }
   function restoreBackground() { setSource(originalSource); setCutout(false); setNotice('Original background restored.'); }
   async function exportPdf() {
@@ -219,7 +253,7 @@ export default function App() {
                 </div>
                 <p className="hint">Face forward with your head and shoulders visible. Use even lighting.</p>
                 <SectionHeading action={<button className="text-button" disabled={!!busy} onClick={() => { setSettings(s => ({ ...s, zoom: 1, x: 0, y: 0, brightness: 100 })); setNotice('Photo adjustments reset.'); }}>Reset</button>}>Framing</SectionHeading>
-                <Range label="Zoom" value={settings.zoom} min={1} max={2.5} step={.01} suffix="×" onChange={v => update('zoom', v)} />
+                <Range label="Zoom" value={settings.zoom} min={.5} max={2.5} step={.01} suffix="×" onChange={v => update('zoom', v)} />
                 <Range label="Horizontal position" value={settings.x} min={-40} max={40} onChange={v => update('x', v)} />
                 <Range label="Vertical position" value={settings.y} min={-40} max={40} onChange={v => update('y', v)} />
                 <details><summary>Background & lighting</summary><div className="details-content"><Range label="Brightness" value={settings.brightness} min={70} max={130} suffix="%" onChange={v => update('brightness', v)} /><button className="button secondary full" disabled={!!busy || cutout || offline} onClick={removeBackground}><FrameCorners size={17} />{cutout ? 'Background removed' : 'Remove background'}</button><p className="hint">Processes on your device. The first use downloads a model and may take a minute.</p><div className="swatches" aria-label="Background color">{[['#ffffff', 'White'], ['#dcebf4', 'Pale blue'], ['#e7e9e8', 'Light gray']].map(([color, name]) => <button key={color} disabled={!cutout || !!busy} className={settings.background === color ? 'selected' : ''} aria-label={`${name} background`} aria-pressed={settings.background === color} onClick={() => update('background', color)} style={{ background: color }}>{settings.background === color && <Check size={17} color="#1d3028" />}</button>)}</div>{!cutout && <p className="hint">Remove the background to enable color changes.</p>}{cutout && <button className="text-button" disabled={!!busy} onClick={restoreBackground}>Restore original background</button>}</div></details>
@@ -268,7 +302,7 @@ export default function App() {
         <footer className="export-bar"><div><Printer size={21} /><span><strong>{total} pictures <span className="summary-divider">/</span> {pages.length} {pages.length === 1 ? 'sheet' : 'sheets'}</strong><small>Print at Actual size / 100%. Match your paper size.</small></span></div><button className="button primary" disabled={!total || !pages.length || !!busy || rendering} onClick={exportPdf}><DownloadSimple size={18} />{busy === 'export' ? 'Preparing PDF...' : isDemo ? 'Download sample PDF' : 'Download PDF'}</button></footer>
       </div>
       <div className="page-foot"><span>Made for your next opportunity.</span><button className="text-button" onClick={() => help.current?.showModal()}>Photo & printing tips <ArrowRight size={13} /></button></div>
-      {busy === 'background' && <div className="processing" role="status"><div className="processing-shimmer" /><strong>Removing background on your device</strong><p>{progress}</p></div>}
+      {busy === 'background' && <div className="processing"><div className="processing-shimmer" /><strong>Removing background on your device</strong><p role="status">{progress}</p><button className="button secondary" onClick={cancelBackground}>Cancel removal</button></div>}
       <div className={`toast ${notice ? 'visible' : ''}`} role="status" aria-live="polite">{notice && <><CheckCircle size={18} /><span>{notice}</span></>}</div>
     </main>
     <dialog ref={help} className="help-dialog"><div className="dialog-header"><h2>A better photo, a better print.</h2><button className="icon-button" aria-label="Close help" onClick={() => help.current?.close()}><X size={20} /></button></div><div className="help-body"><h3>Start with a clear portrait</h3><p>Face the camera straight on. Include your full head and shoulders, use even lighting, and avoid filters. Adjust the crop for each photo format using the preview buttons.</p><h3>Keep the outfit natural</h3><p>Clothing templates need a little fitting. Move the collar below the chin and adjust the width to your shoulders. Review long hair and the neckline before printing.</p><h3>Get the print size right</h3><p>Download the PDF. Choose the same paper size in your printer settings and select Actual size or 100%. Turn off Fit to page and browser headers or footers. Measure one test photo before printing a batch.</p><h3>Passport-style is a size preset</h3><p>The 35 × 45 mm preset is for general photo layouts. Official passport and visa rules vary, and may prohibit clothing edits or background changes. Check the issuing authority before using an edited image.</p><h3>Install Porma Studio</h3><p>In a supported browser, use Install app or your browser’s install menu. On iPhone or iPad, open in Safari and choose Share, then Add to Home Screen. Editing and PDF downloads work offline after the app has cached; first-time background removal needs an internet connection to download its model.</p><h3>Your photo stays here</h3><p>Portraits are processed in your browser and kept in memory. Refreshing or closing the app clears your photo and edits. Download your work first. Only the theme preference is stored. App assets and the sample portrait are cached for offline use.</p></div><button className="button primary full" onClick={() => help.current?.close()}>Got it</button></dialog>
