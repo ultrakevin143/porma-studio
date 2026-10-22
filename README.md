@@ -48,6 +48,7 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 - Zero inter-photo spacing by default, adjustable outer margin and gap, optional cutting guides.
 - Shared millimetre placement logic for preview and PDF. Overflow creates more pages without shrinking photos.
 - Individual 300-PPI PNG download and multi-page PDF download.
+- Copies → Check print size downloads a separate calibration PDF on the selected paper. It includes horizontal/vertical 50 mm rulers and exact 1×1 / 2×2 inch squares, with Actual size / 100% instructions. It works with zero photo quantities and offline; it checks printer scaling without changing photo exports.
 - Offline app shell, local theme preference, responsive phone controls, keyboard support, reduced motion.
 - Desktop workspace fits the available window; one visible settings scrollbar reaches the whole inspector while the portrait and download action stay visible. Phones use normal page scrolling. Extremely short desktop windows fall back to page scrolling.
 
@@ -92,3 +93,5 @@ The two additional tuxedo overlays were created with built-in image generation u
 `node scripts/verify-zoom-draft.mjs` checks view-only zoom/pan, 44px zoomed controls, exact PNG preservation, uploaded image/warp/mask restoration, quantities/paper, immediate refresh, draft deletion, storage failure, desktop/phone flow, emulated touch pan, offline restoration, and sample download attribution.
 
 `node scripts/verify-photo-cleanup.mjs` uses a controlled worker cutout to verify restoring original pixels missing from the processed image, erasing leftovers, undo/redo, crop/format attachment, preview/export parity, reset, draft recovery, legacy sample credit, offline behavior and narrow touch layouts. It does not rerun ML inference.
+
+`node scripts/verify-print-check.mjs` downloads all four test-sheet formats, verifies the zero-copy state, responsive scrolling and offline recovery. `scripts/verify-print-pdf.py` uses pypdf/pdfplumber to independently check page dimensions, 25.4/50.8 mm square geometry, 50 mm rulers, text bounds and PrintScaling None. Rendered PDF proofs remain in the ignored review directory.

@@ -1,0 +1,21 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+const browser=await chromium.launch({headless:true,executablePath:process.env.PORMA_CHROME_PATH||'C:/Users/Hp/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe'});
+const base=process.env.PORMA_TEST_URL||'http://127.0.0.1:4176',results=[],errors=[];
+const ready=async p=>p.waitForFunction(()=>!document.querySelector('.portrait-image.updating'));
+async function download(p,id){const d=p.waitForEvent('download');await p.getByRole('button',{name:'Download test sheet',exact:true}).click();const file=await d;assert.equal(file.suggestedFilename(),`porma-print-check-${id}.pdf`);const bytes=await readFile(await file.path());assert.ok(bytes.subarray(0,4).equals(Buffer.from('%PDF')));assert.ok(bytes.includes(Buffer.from('/PrintScaling /None')));await writeFile(`.impeccable/review/print-check-${id}.pdf`,bytes);return bytes.length;}
+try{
+ const p=await browser.newPage({viewport:{width:1366,height:577},serviceWorkers:'block'});p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.getByText('Draft saved on this device',{exact:true}).waitFor();await ready(p);await p.getByRole('tab',{name:'Copies',exact:true}).click();
+ for(const label of ['1 × 1','2 × 2','Passport-style'])await p.getByLabel(`${label} pieces`,{exact:true}).fill('0');
+ await p.getByText('Paper & spacing',{exact:true}).click();
+ for(const id of ['letter','a4','long','photo']){
+  await p.getByRole('combobox').selectOption(id);const n=await download(p,id);assert.ok(n>1000);assert.ok(await p.getByRole('button',{name:'Download sample PDF',exact:true}).isDisabled(),'A test sheet remains available with zero photos');
+ }
+ results.push('All four selected papers download standalone test PDFs, including with zero photo quantities');
+ await p.getByRole('button',{name:'Use dark theme',exact:true}).click();await p.getByRole('button',{name:'Download test sheet',exact:true}).scrollIntoViewIfNeeded();assert.equal(await p.evaluate(()=>scrollY),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),1366);const exportBox=await p.locator('.export-bar').boundingBox();assert.ok(exportBox.y+exportBox.height<=577);await p.evaluate(()=>document.activeElement?.blur());if(process.env.PORMA_SKIP_CAPTURE!=='1')await p.screenshot({path:'.impeccable/review/print-check-desktop.png'});await p.close();
+ for(const[width,height]of[[320,740],[390,844]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true}),q=await ctx.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(base);await q.getByText('Draft saved on this device',{exact:true}).waitFor();await q.evaluate(()=>navigator.serviceWorker.ready);await q.getByText('Ready for offline editing.',{exact:true}).waitFor();if(width===390)await q.getByRole('button',{name:'Use dark theme',exact:true}).click();await q.getByRole('tab',{name:'Copies',exact:true}).click();await q.getByText('Paper & spacing',{exact:true}).click();await q.getByRole('combobox').selectOption('photo');const test=q.getByRole('button',{name:'Download test sheet',exact:true});await test.scrollIntoViewIfNeeded();assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth),width);assert.ok((await test.boundingBox()).height>=44);assert.ok(await q.evaluate(()=>scrollY)>0);await q.evaluate(()=>document.activeElement?.blur());if(process.env.PORMA_SKIP_CAPTURE!=='1')await q.screenshot({path:`.impeccable/review/print-check-phone-${width}.png`,fullPage:true});await ctx.setOffline(true);await download(q,'photo');await q.getByText('Draft saved on this device',{exact:true}).waitFor();await q.reload();await q.getByText('Draft saved on this device',{exact:true}).waitFor();await q.getByRole('tab',{name:'Copies',exact:true}).click();await download(q,'photo');results.push(`${width}px normal page scroll, 44px button, offline download and restored paper after reload`);await ctx.close();
+ }
+ assert.deepEqual(errors,[]);await writeFile('.impeccable/review/print-check-results.json',JSON.stringify({results,errors},null,2));console.log(results.join('\n'));
+}finally{await browser.close()}

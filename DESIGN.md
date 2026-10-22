@@ -292,3 +292,8 @@ The inspector footer reports local draft status and exposes Delete saved draft. 
 Photo → Background exposes Clean up photo edges, then a contextual three-button row (Move photo, Erase edge, Restore photo). Brush size and Reset photo cleanup remain in the Background inspector. The normal editor view controls support precise close-up work. Photo strokes use normalized source-image coordinates, follow crop/format changes and affect only the portrait alpha. Restore recovers original photo pixels, including pixels absent from a model cutout. Added clothing has its own mask. Reset clears manual photo strokes without undoing automatic separation.
 
 The default square portrait of Avril Lavigne is AI-generated for demonstration and explicitly labeled in the preview, Help and sample export metadata. Existing sample-avril-v1 drafts retain their former Commons source and attribution. New sample identity is sample-avril-generated-v2.
+
+
+## Print size check
+
+Copies ends with Check print size and a full-width Download test sheet action. The helper names the selected paper and stays available when no photo copies are selected. The inspector remains the desktop scroller; phones keep ordinary page flow. Generation uses the same busy/error/notice patterns as other downloads. A small monochrome PDF target fits all four supported paper formats: two 50 mm rulers and nested 25.4/50.8 mm square outlines. No photo, personal data, calibration factor or extra marks are added to ordinary photo PDFs. The Help instructions point to this check.
