@@ -97,3 +97,5 @@ The two additional tuxedo overlays were created with built-in image generation u
 `node scripts/verify-print-check.mjs` downloads all four test-sheet formats, verifies the zero-copy state, responsive scrolling and offline recovery. `scripts/verify-print-pdf.py` uses pypdf/pdfplumber to independently check page dimensions, 25.4/50.8 mm square geometry, 50 mm rulers, text bounds and PrintScaling None. Rendered PDF proofs remain in the ignored review directory.
 
 `node scripts/verify-zoom-out.mjs` verifies 75/50/25% view reduction, the lower bound, zooming back in, Fit, unchanged PNG bytes/history, finite small-scale transform/warp geometry and 320/390px layout.
+
+`node scripts/verify-warp-loading.mjs` holds outfit images pending, verifies that the warp grid waits for nine finite coordinates, and checks repeated cached tool mounts, keyboard/undo, zoom/format switching and stable form-field names on desktop/phone layouts. It captures browser console errors as well as page exceptions; SVG attribute errors are console messages, not page exceptions.

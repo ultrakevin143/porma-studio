@@ -101,6 +101,7 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
   const frame = { left, top, width: right - left, height: bottom - top };
   const warp = garmentGeometry ? settings.outfitWarp || createWarp(frame, garmentGeometry, settings.outfitRotation) : undefined;
   const warpPoints = warp && garmentGeometry ? Array.from({ length: 9 }, (_,i) => warpControl(warp,i,garmentGeometry,settings.outfitRotation)) : [];
+  const warpReady = warpPoints.length === 9 && warpPoints.every(point => Number.isFinite(point.x) && Number.isFinite(point.y));
   const pivot = garmentGeometry ? garmentPoint(.5,.4,garmentGeometry,settings.outfitRotation) : { x: box.width/2, y: box.height/2 };
   const rotationDot = { x: (left+right)/2, y: Math.max(inset,top-48) };
   function movedWarpPoint(original: OutfitWarp, index: number, dx: number, dy: number, garment: NonNullable<Gesture['garment']>, rotation: number) {
@@ -240,8 +241,8 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
       <svg className="rotation-stem" width={box.width} height={box.height} aria-hidden="true"><line x1={rotationDot.x} y1={top} x2={rotationDot.x} y2={rotationDot.y} /></svg>
       <button type="button" className="transform-handle rotation-dot" aria-label="Rotate attire using top dot" style={{ left:rotationDot.x-22,top:rotationDot.y-22 }} onPointerDown={event => start(event,'rotate')} {...pointerEvents} onKeyDown={event => key(event,'rotate')}><span /></button>
     </>}</>}
-    {warpMode && <><svg className="warp-grid" width={box.width} height={box.height} aria-hidden="true">
-      {[0,1,2].map(i=><g key={i}><polyline points={[0,1,2].map(j=>`${warpPoints[i*3+j]?.x},${warpPoints[i*3+j]?.y}`).join(' ')} /><polyline points={[0,1,2].map(j=>`${warpPoints[j*3+i]?.x},${warpPoints[j*3+i]?.y}`).join(' ')} /></g>)}
+    {warpMode && warpReady && <><svg className="warp-grid" width={box.width} height={box.height} aria-hidden="true">
+      {[0,1,2].map(i=><g key={i}><polyline points={[0,1,2].map(j=>`${warpPoints[i*3+j].x},${warpPoints[i*3+j].y}`).join(' ')} /><polyline points={[0,1,2].map(j=>`${warpPoints[j*3+i].x},${warpPoints[j*3+i].y}`).join(' ')} /></g>)}
     </svg>{warpPoints.map((point,i)=><button type="button" className="transform-handle warp-dot" key={i} aria-label={`Warp ${warpNames[i]} point`} style={{ left:point.x-22,top:point.y-22 }} onPointerDown={event=>start(event,`warp-${i}`)} {...pointerEvents} onKeyDown={event=>key(event,`warp-${i}`)}><span /></button>)}</>}
   </div>;
 }
