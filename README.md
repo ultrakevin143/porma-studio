@@ -26,7 +26,11 @@ Open the printed localhost URL. PWA installation and offline caching are active 
 
 ## Vercel
 
-Import this folder as a Vite project. Build command: `npm run build`. Output directory: `dist`. No environment variables or backend services are needed. `vercel.json` includes the matching settings. This task prepares the project locally; no public deployment has been created.
+Live site: https://porma-studio.vercel.app/
+
+Source repository: https://github.com/ultrakevin143/porma-studio (private).
+
+The `main` branch is connected to Vercel production. Push changes to `main` to deploy updates. Build command: `npm run build`. Output directory: `dist`. No environment variables or backend services are needed. `vercel.json` includes the matching settings.
 
 ## Features
 
