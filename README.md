@@ -36,7 +36,7 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 
 - JPG, PNG, and WebP upload with type, byte-size, and decoded-image limits.
 - Crop/zoom, horizontal/vertical position, and brightness controls.
-- Original clothing, navy suit and tie, or charcoal blazer. Width, position, and height are adjustable.
+- Original clothing, navy suit and tie, or charcoal blazer. Drag the attire directly on the photo in the Attire tab with a mouse or finger; arrow keys move it 1%, or 5% with Shift. Sliders adjust width, horizontal position, and height. The face stays in place.
 - Optional on-device background removal in a dedicated worker, with cancellation and white, pale blue, and gray replacement backgrounds.
 - Independent 0-99 piece counts for 1x1, 2x2, and 35x45 mm passport-style photos.
 - Optional name strip inside the selected physical photo boundary.
@@ -63,6 +63,8 @@ Use the matching paper size and **Actual size / 100%**. Turn off Fit to page. Ou
 ## Verification
 
 `npm test` checks mixed-size layout, exact dimensions, copy preservation, pagination, bounds, non-overlap, format alignment, and preview/export geometry. `npm run build` runs TypeScript and the production/PWA build. Against `npm run preview -- --port 4176`, run `node scripts/verify-background.mjs` for real inference with a page heartbeat, cancellation, retry, and restoration; `node scripts/verify-background-recovery.mjs` checks worker failure, unsupported browsers, and cancelling actual inference on an emulated phone viewport. Set `PORMA_TEST_URL` to target another server. Browser verification is documented under `.impeccable/review/` when present.
+
+`node scripts/verify-attire-drag.mjs` verifies live mouse dragging, keyboard movement, format changes, outside release, Escape, a synthesized blur event, export dimensions, Chromium touch emulation, second-finger interruption, and touch cancellation. These checks do not replace testing on a physical phone.
 
 ## Assets and attribution
 

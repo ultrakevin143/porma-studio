@@ -30,3 +30,9 @@ Background-removal regression fix, 22 October 2026:
 - Local production-build inference completed in 58.7 seconds with a maximum page-heartbeat gap of 82.6 ms. Cancel/retry, replacement color, and original-background restoration passed.
 - Cancelling actual inference in an emulated 390px Chromium viewport restored controls in 104 ms; the worker closed after 2093 ms and could not apply stale output. Worker-load failure and unsupported OffscreenCanvas recovery passed.
 - TypeScript/production build, five unit tests, browser export/layout checks from 320–1366px, and offline reload/PDF checks passed. Phone checks use emulation; a physical phone was not tested.
+
+Direct attire positioning:
+
+- In Attire, choose an outfit and drag it on the portrait with a mouse or finger. A small canvas shares export painting logic and updates while the pointer is held; the face stays fixed. Sliders stay in sync, and keyboard arrows move the outfit with larger steps on Shift.
+- Pointer capture supports releasing outside the photo. Escape, window blur, a second finger, and pointer cancellation end the gesture safely. The fit persists across photo formats and is included in downloads.
+- Regression coverage: desktop mouse/keyboard, outside release and limits, Escape and synthesized window blur, exact passport PNG dimensions, Chromium-emulated touch at 390px, two-finger interruption, cancellation, and a successful subsequent drag. Physical-phone gestures remain untested.

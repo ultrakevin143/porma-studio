@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowsOutSimple, Check, CheckCircle, DownloadSimple, FrameCorners, ImageSquare, Info, Minus, Moon, Plus, Printer, ShieldCheck, ShirtFolded, SlidersHorizontal, Stack, Sun, UploadSimple, X } from '@phosphor-icons/react';
@@ -6,6 +6,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { clampCount, packPhotos, PAPERS, PHOTO_SIZES } from './layout.mjs';
 import { forgetImage, loadImage, renderPhoto } from './photo';
 import type { PhotoSettings } from './photo';
+import { OutfitDragHandle } from './OutfitDragHandle';
 
 type PaperId = keyof typeof PAPERS;
 type Counts = Record<string, number>;
@@ -67,6 +68,8 @@ export default function App() {
   const currentPage = Math.min(pageIndex, Math.max(0, pages.length - 1));
   const { needRefresh: [needRefresh], offlineReady: [offlineReady], updateServiceWorker } = useRegisterSW();
   const update = <K extends keyof PhotoSettings>(key: K, value: PhotoSettings[K]) => setSettings(s => ({ ...s, [key]: value }));
+  const moveOutfit = useCallback((outfitX: number, outfitY: number) => setSettings(s => ({ ...s, outfitX, outfitY })), []);
+  const canDragOutfit = tab === 'attire' && settings.outfit !== 'original' && !showOriginal && !busy;
 
   useEffect(() => {
     const install = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
@@ -281,8 +284,10 @@ export default function App() {
             <div className={`portrait-image ${rendering ? 'updating' : ''}`} style={{ aspectRatio: `${selectedSize.width} / ${selectedSize.height}` }}>
               {previews[previewSize] ? <img src={showOriginal && comparison ? comparison : previews[previewSize]} alt={isDemo ? 'Synthetic sample portrait showing current edits' : 'Your portrait with current edits'} draggable={false} /> : <div className="photo-skeleton" aria-label="Preparing photo preview" />}
               {guides && <div className="face-guides" aria-hidden="true"><div className="head-guide" /><span className="eye-guide" /><span className="chin-guide" /></div>}
+              {canDragOutfit && <OutfitDragHandle key={`${source}-${previewSize}-${settings.outfit}`} source={source} settings={settings} ratio={selectedSize.height / selectedSize.width} onMove={moveOutfit} />}
             </div>
           </div>
+          {canDragOutfit && <p className="outfit-drag-hint" id="outfit-drag-hint"><ArrowsOutSimple size={14} /> Drag attire to fit. Arrow keys work too.</p>}
           <div className="preview-size-switch" aria-label="Preview photo size">{PHOTO_SIZES.map(s => <button key={s.id} aria-pressed={previewSize === s.id} onClick={() => setPreviewSize(s.id)}>{s.name}</button>)}</div>
           <div className="photo-caption"><span className="file-name">{fileName}</span>{isDemo && <small>Synthetic sample. Upload your photo to begin.</small>}</div>
           <div className="photo-actions"><button className="button ghost" aria-pressed={showOriginal} onClick={() => setShowOriginal(v => !v)}><ArrowsOutSimple size={16} />{showOriginal ? 'Show edited' : 'Compare original'}</button><button className="button ghost" disabled={!!busy || rendering} onClick={exportPhoto}><DownloadSimple size={16} /> Save photo</button></div>
