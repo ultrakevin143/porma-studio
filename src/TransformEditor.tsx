@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { loadImage } from './photo';
-import type { PhotoSettings } from './photo';
+import type { OutfitWarp, PhotoSettings } from './photo';
 import { paintPhoto } from './paint-photo';
 import { compositionGeometry } from './composition.mjs';
-import { moveLayer, resizeLayer } from './transform.mjs';
+import { moveLayer, resizeLayer, stretchOutfit } from './transform.mjs';
+import { createWarp, garmentPoint, garmentUV, moveWarpPoint, warpControl } from './warp.mjs';
 
 type Layer = 'photo' | 'attire';
 type Corner = 'nw' | 'ne' | 'sw' | 'se';
+type Edge = 'n' | 'e' | 's' | 'w';
+type Control = 'move' | Corner | Edge | 'rotate' | 'brush' | `warp-${number}`;
 type Gesture = { id: number; x: number; y: number; width: number; frameWidth: number; frameHeight: number;
-  mode: 'move' | Corner; origin: PhotoSettings; target: HTMLButtonElement };
+  mode: Control; origin: PhotoSettings; target: HTMLButtonElement; garment?: { x: number; y: number; width: number; height: number }; warp?: OutfitWarp;
+  pivot: { x: number; y: number }; startAngle: number; brushPoints?: number[][]; radius?: number };
 const corners: Corner[] = ['nw', 'ne', 'sw', 'se'];
+const edges: Edge[] = ['n', 'e', 's', 'w'];
 const cornerNames = { nw: 'top left', ne: 'top right', sw: 'bottom left', se: 'bottom right' };
+const edgeNames = { n: 'top', e: 'right', s: 'bottom', w: 'left' };
+const warpNames = ['upper left shoulder', 'collar center', 'upper right shoulder', 'left chest', 'chest center', 'right chest', 'lower left', 'lower center', 'lower right'];
 const boundsCache = new Map<string, Promise<{ x: number; y: number; width: number; height: number }>>();
 function alphaBounds(url: string) {
   if (!boundsCache.has(url)) boundsCache.set(url, loadImage(url).then(image => {
@@ -28,8 +35,8 @@ function alphaBounds(url: string) {
   return boundsCache.get(url)!;
 }
 
-export function TransformEditor({ source, settings, ratio, layer, onChange, onBegin, onEnd, onCancel }: {
-  source: string; settings: PhotoSettings; ratio: number; layer: Layer;
+export function TransformEditor({ source, settings, ratio, layer, mode = 'transform', brushSize = 18, onChange, onBegin, onEnd, onCancel }: {
+  source: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number;
   onChange: (patch: Partial<PhotoSettings>) => void; onBegin: () => void; onEnd: () => void; onCancel: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -37,6 +44,7 @@ export function TransformEditor({ source, settings, ratio, layer, onChange, onBe
   const gesture = useRef<Gesture | null>(null);
   const [dragging, setDragging] = useState(false), [ready, setReady] = useState(false);
   const [box, setBox] = useState({ width: 240, height: 240 * ratio });
+  const [brushCursor, setBrushCursor] = useState<{x:number;y:number} | null>(null);
   const [assets, setAssets] = useState<{ image: HTMLImageElement; garment?: HTMLImageElement; bounds?: Awaited<ReturnType<typeof alphaBounds>> }>();
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
@@ -70,6 +78,10 @@ export function TransformEditor({ source, settings, ratio, layer, onChange, onBe
     return () => { disposed = true; cancelAnimationFrame(frame); };
   }, [assets, settings, ratio]);
 
+  const garmentGeometry = assets?.garment ? compositionGeometry(assets.image, settings, box.width, box.height, assets.garment).garment : undefined;
+  const warpMode = layer === 'attire' && mode === 'warp';
+  const brushMode = layer === 'attire' && (mode === 'erase' || mode === 'restore');
+  const extent = layer === 'attire' ? Math.min(96,box.width-44,box.height-44) : 52;
   let left = 22, top = 22, right = box.width - 22, bottom = box.height - 22;
   if (layer === 'attire' && assets?.garment && assets.bounds) {
     const g = compositionGeometry(assets.image, settings, box.width, box.height, assets.garment).garment!;
@@ -79,12 +91,25 @@ export function TransformEditor({ source, settings, ratio, layer, onChange, onBe
       const dx = g.x + x * g.width - px, dy = g.y + y * g.height - py;
       return [px + dx * Math.cos(angle) - dy * Math.sin(angle), py + dx * Math.sin(angle) + dy * Math.cos(angle)];
     });
-    left = Math.max(22, Math.min(box.width - 74, Math.min(...points.map(p => p[0]))));
-    top = Math.max(22, Math.min(box.height - 74, Math.min(...points.map(p => p[1]))));
-    right = Math.max(left + 52, Math.min(box.width - 22, Math.max(...points.map(p => p[0]))));
-    bottom = Math.max(top + 52, Math.min(box.height - 22, Math.max(...points.map(p => p[1]))));
+    left = Math.max(22, Math.min(box.width - extent - 22, Math.min(...points.map(p => p[0]))));
+    top = Math.max(22, Math.min(box.height - extent - 22, Math.min(...points.map(p => p[1]))));
+    right = Math.max(left + extent, Math.min(box.width - 22, Math.max(...points.map(p => p[0]))));
+    bottom = Math.max(top + extent, Math.min(box.height - 22, Math.max(...points.map(p => p[1]))));
   }
   const frame = { left, top, width: right - left, height: bottom - top };
+  const warp = garmentGeometry ? settings.outfitWarp || createWarp(frame, garmentGeometry, settings.outfitRotation) : undefined;
+  const warpPoints = warp && garmentGeometry ? Array.from({ length: 9 }, (_,i) => warpControl(warp,i,garmentGeometry,settings.outfitRotation)) : [];
+  const pivot = garmentGeometry ? garmentPoint(.5,.4,garmentGeometry,settings.outfitRotation) : { x: box.width/2, y: box.height/2 };
+  const rotationDot = { x: (left+right)/2, y: Math.max(22,top-48) };
+  function addBrushPoint(active: Gesture, x: number, y: number) {
+    if (!active.garment || !active.brushPoints) return;
+    const point = garmentUV(x,y,active.garment,active.origin.outfitRotation,active.origin.outfitWarp);
+    const p = [Math.max(-.2,Math.min(1.2,point.u)),Math.max(-.2,Math.min(1.2,point.v))];
+    const last = active.brushPoints.at(-1);
+    if (last && Math.hypot(p[0]-last[0],p[1]-last[1])<.001) return;
+    if (active.brushPoints.length<4000) active.brushPoints.push(p);
+    onChange({ outfitErase: [...(active.origin.outfitErase || []), { points: active.brushPoints.map(p=>[...p]), radius:active.radius!, restore:mode==='restore' }] });
+  }
 
   function finish(restore: boolean) {
     const active = gesture.current;
@@ -108,41 +133,97 @@ export function TransformEditor({ source, settings, ratio, layer, onChange, onBe
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault(); event.currentTarget.focus({ preventScroll: true });
     onBegin();
+    const rootBox = root.current!.getBoundingClientRect();
+    const clientPivot = { x: rootBox.x + pivot.x, y: rootBox.y + pivot.y };
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, width: box.width,
-      frameWidth: frame.width, frameHeight: frame.height, mode, origin: { ...settings }, target: event.currentTarget };
+      frameWidth: frame.width, frameHeight: frame.height, mode, origin: { ...settings }, target: event.currentTarget,
+      garment: garmentGeometry, warp, pivot: clientPivot, startAngle: Math.atan2(event.clientY-clientPivot.y,event.clientX-clientPivot.x) };
+    if (mode === 'brush' && garmentGeometry) {
+      gesture.current.brushPoints = []; gesture.current.radius = brushSize/2/garmentGeometry.width;
+      addBrushPoint(gesture.current,event.clientX-rootBox.x,event.clientY-rootBox.y);
+    }
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true);
   }
   function drag(event: PointerEvent<HTMLButtonElement>) {
+    const rootBox = root.current!.getBoundingClientRect();
+    if (brushMode) setBrushCursor({x:event.clientX-rootBox.x,y:event.clientY-rootBox.y});
     const active = gesture.current;
     if (!active || event.pointerId !== active.id) return;
     const dx = event.clientX - active.x, dy = event.clientY - active.y;
-    if (active.mode === 'move') onChange(moveLayer(layer, active.origin, dx / active.width * 100, dy / active.width * 100));
-    else {
+    if (active.mode === 'brush') { addBrushPoint(active,event.clientX-rootBox.x,event.clientY-rootBox.y); return; }
+    if (active.mode === 'move') onChange(moveLayer(layer, active.origin, dx / active.width * 100, dy / active.width * 100, true));
+    else if (active.mode.startsWith('warp-') && active.warp && active.garment) {
+      const index = Number(active.mode.slice(5));
+      const point = warpControl(active.warp,index,active.garment,active.origin.outfitRotation);
+      const limitedX = Math.max(22,Math.min(box.width-22,point.x+dx))-point.x;
+      const limitedY = Math.max(22,Math.min(box.height-22,point.y+dy))-point.y;
+      onChange({ outfitWarp: moveWarpPoint(active.warp,index,limitedX,limitedY,active.garment,active.origin.outfitRotation) });
+    } else if (active.mode === 'rotate') {
+      let delta = (Math.atan2(event.clientY-active.pivot.y,event.clientX-active.pivot.x)-active.startAngle)*180/Math.PI;
+      delta = ((delta+540)%360)-180;
+      let angle = Math.max(-15,Math.min(15,active.origin.outfitRotation+delta));
+      if (event.shiftKey) angle = Math.round(angle/5)*5;
+      if (Math.abs(angle)<.7) angle = 0;
+      onChange({ outfitRotation: angle });
+    } else if (edges.includes(active.mode as Edge)) {
+      const horizontal = active.mode === 'e' || active.mode === 'w';
+      const sign = active.mode === 'e' || active.mode === 's' ? 1 : -1;
+      const factor = Math.max(.1, 1 + sign * (horizontal ? dx/active.frameWidth : dy/active.frameHeight));
+      onChange(stretchOutfit(active.origin,horizontal ? 'horizontal' : 'vertical',factor));
+    } else {
       const sx = active.mode.endsWith('e') ? 1 : -1, sy = active.mode.startsWith('s') ? 1 : -1;
       const factor = Math.max(.1, 1 + .5 * (sx * dx / active.frameWidth + sy * dy / active.frameHeight));
       onChange(resizeLayer(layer, active.origin, factor));
     }
   }
-  function key(event: KeyboardEvent<HTMLButtonElement>, resize = false) {
+  function key(event: KeyboardEvent<HTMLButtonElement>, control: Control = 'move') {
     if ((event.ctrlKey || event.metaKey) && ['z', 'y'].includes(event.key.toLowerCase())) { finish(false); return; }
     if (event.key === 'Escape') { event.preventDefault(); finish(true); return; }
+    if (brushMode && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      if (!garmentGeometry) return;
+      const point = brushCursor || {x:box.width/2,y:frame.top};
+      const uv = garmentUV(point.x,point.y,garmentGeometry,settings.outfitRotation,settings.outfitWarp);
+      onBegin(); onChange({ outfitErase:[...(settings.outfitErase||[]),{ points:[[uv.u,uv.v]],radius:brushSize/2/garmentGeometry.width,restore:mode==='restore' }] }); onEnd(); return;
+    }
     const step = event.shiftKey ? 5 : 1;
     const direction = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (!direction) return;
     event.preventDefault();
-    onChange(resize ? resizeLayer(layer, settings, 1 + (direction[0] + direction[1]) / 100) : moveLayer(layer, settings, direction[0], direction[1]));
+    if (brushMode) { const p=brushCursor||{x:box.width/2,y:frame.top};setBrushCursor({x:Math.max(0,Math.min(box.width,p.x+direction[0])),y:Math.max(0,Math.min(box.height,p.y+direction[1]))});return; }
+    if (control.startsWith('warp-') && warp && garmentGeometry) {
+      onChange({ outfitWarp: moveWarpPoint(warp,Number(control.slice(5)),direction[0],direction[1],garmentGeometry,settings.outfitRotation) });
+    } else if (control === 'rotate') onChange({ outfitRotation: Math.max(-15,Math.min(15,settings.outfitRotation+direction[0]+direction[1])) });
+    else if (edges.includes(control as Edge)) {
+      const horizontal = control === 'e' || control === 'w', sign = control === 'e' || control === 's' ? 1 : -1;
+      onChange(stretchOutfit(settings,horizontal ? 'horizontal' : 'vertical',1+sign*(horizontal ? direction[0] : direction[1])/100));
+    } else onChange(control === 'move' ? moveLayer(layer, settings, direction[0], direction[1]) : resizeLayer(layer, settings, 1+(direction[0]+direction[1])/100));
   }
   const pointerEvents = { onPointerMove: drag, onPointerUp: () => finish(false), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
-  return <div ref={root} className={`transform-editor ${dragging ? 'is-transforming' : ''}`}>
-    <button type="button" className={`outfit-drag-surface ${dragging ? 'is-dragging' : ''}`}
-      aria-label={`Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
-      aria-describedby="outfit-drag-hint" onPointerDown={event => start(event, 'move')} {...pointerEvents} onKeyDown={event => key(event)}>
+  return <div ref={root} data-fit-mode={layer === 'attire' ? mode : undefined} className={`transform-editor ${dragging ? 'is-transforming' : ''}`}>
+    <button type="button" className={`outfit-drag-surface ${dragging ? 'is-dragging' : ''}${brushMode ? ' brush-surface' : ''}`}
+      aria-label={brushMode ? `${mode === 'erase' ? 'Erase' : 'Restore'} attire on photo. Drag to brush, or position with arrow keys and press Space.` : `Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
+      aria-describedby="outfit-drag-hint" onPointerDown={event => start(event, brushMode ? 'brush' : 'move')} {...pointerEvents} onPointerLeave={()=>{if(!gesture.current)setBrushCursor(null)}} onKeyDown={event => key(event)}>
       <canvas ref={canvas} aria-hidden="true" style={{ opacity: ready ? 1 : 0 }} />
     </button>
-    <div className="transform-frame" style={frame} aria-hidden="true" />
+    {dragging && gesture.current?.mode === 'move' && Math.abs(layer === 'attire' ? settings.outfitX : settings.x) < .1 && <div className="alignment-guide" aria-hidden="true"><span>Centered</span></div>}
+    {brushMode && brushCursor && <div className="brush-cursor" aria-hidden="true" style={{left:brushCursor.x-brushSize/2,top:brushCursor.y-brushSize/2,width:brushSize,height:brushSize}} />}
+    {!warpMode && !brushMode && <><div className="transform-frame" style={frame} aria-hidden="true" />
+    {layer === 'attire' && edges.map(edge => <button key={`line-${edge}`} className={`transform-edge ${edge}`} type="button" aria-label={`Move attire using ${edgeNames[edge]} outline`}
+      style={edge === 'n' || edge === 's' ? { left: left+22, top: (edge === 'n' ? top : bottom)-10, width: Math.max(0,frame.width-44), height:20 } : { left:(edge === 'w'?left:right)-10, top:top+22, width:20, height:Math.max(0,frame.height-44) }}
+      onPointerDown={event => start(event,'move')} {...pointerEvents} onKeyDown={event => key(event)} />)}
     {corners.map(corner => <button type="button" key={corner} className={`transform-handle ${corner}`} title={`Resize ${layer}`}
       aria-label={`Resize ${layer} from ${cornerNames[corner]}. Drag or use arrow keys.`}
       style={{ left: (corner.endsWith('w') ? left : right) - 22, top: (corner.startsWith('n') ? top : bottom) - 22 }}
-      onPointerDown={event => start(event, corner)} {...pointerEvents} onKeyDown={event => key(event, true)}><span /></button>)}
+      onPointerDown={event => start(event, corner)} {...pointerEvents} onKeyDown={event => key(event, corner)}><span /></button>)}
+    {layer === 'attire' && <>{edges.map(edge => <button key={edge} type="button" className={`transform-handle edge-dot ${edge}`} aria-label={`Resize attire using ${edgeNames[edge]} dot`}
+      style={{ left:(edge === 'w'?left:edge === 'e'?right:(left+right)/2)-22, top:(edge === 'n'?top:edge === 's'?bottom:(top+bottom)/2)-22 }}
+      onPointerDown={event => start(event,edge)} {...pointerEvents} onKeyDown={event => key(event,edge)}><span /></button>)}
+      <svg className="rotation-stem" width={box.width} height={box.height} aria-hidden="true"><line x1={rotationDot.x} y1={top} x2={rotationDot.x} y2={rotationDot.y} /></svg>
+      <button type="button" className="transform-handle rotation-dot" aria-label="Rotate attire using top dot" style={{ left:rotationDot.x-22,top:rotationDot.y-22 }} onPointerDown={event => start(event,'rotate')} {...pointerEvents} onKeyDown={event => key(event,'rotate')}><span /></button>
+    </>}</>}
+    {warpMode && <><svg className="warp-grid" width={box.width} height={box.height} aria-hidden="true">
+      {[0,1,2].map(i=><g key={i}><polyline points={[0,1,2].map(j=>`${warpPoints[i*3+j]?.x},${warpPoints[i*3+j]?.y}`).join(' ')} /><polyline points={[0,1,2].map(j=>`${warpPoints[j*3+i]?.x},${warpPoints[j*3+i]?.y}`).join(' ')} /></g>)}
+    </svg>{warpPoints.map((point,i)=><button type="button" className="transform-handle warp-dot" key={i} aria-label={`Warp ${warpNames[i]} point`} style={{ left:point.x-22,top:point.y-22 }} onPointerDown={event=>start(event,`warp-${i}`)} {...pointerEvents} onKeyDown={event=>key(event,`warp-${i}`)}><span /></button>)}</>}
   </div>;
 }

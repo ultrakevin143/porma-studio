@@ -16,7 +16,7 @@ async function open(page) {
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1366, height: 900 } });
   await open(page);
-  const surface = page.getByRole('button', { name: /^Move attire/ });
+  const surface = page.getByRole('button', { name: /^Move attire\./ });
   let box = await surface.boundingBox();
   const before = await surface.locator('canvas').evaluate(canvas => canvas.toDataURL());
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -78,7 +78,7 @@ try {
 
   const phone = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await open(phone);
-  const touchSurface = phone.getByRole('button', { name: /^Move attire/ });
+  const touchSurface = phone.getByRole('button', { name: /^Move attire\./ });
   await touchSurface.scrollIntoViewIfNeeded();
   box = await touchSurface.boundingBox();
   const cdp = await phone.context().newCDPSession(phone);

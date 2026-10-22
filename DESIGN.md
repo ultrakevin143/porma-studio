@@ -16,20 +16,20 @@ colors:
   danger: "#a33131"
   danger-bg: "#fff0ef"
   focus: "#24684e"
-  page-dark: "#141918"
-  surface-dark: "#1c2320"
-  stage-dark: "#131a17"
-  subtle-dark: "#252e29"
-  ink-dark: "#e6eeea"
-  muted-dark: "#acb9b1"
-  line-dark: "#36433b"
-  strong-line-dark: "#5e7366"
-  accent-dark: "#a5d9bc"
-  accent-ink-dark: "#173b29"
-  accent-soft-dark: "#283f31"
-  danger-dark: "#ffb4aa"
-  danger-bg-dark: "#3d2523"
-  focus-dark: "#a5d9bc"
+  page-dark: "#0e1116"
+  surface-dark: "#171c24"
+  stage-dark: "#111720"
+  subtle-dark: "#222b37"
+  ink-dark: "#f1f5f9"
+  muted-dark: "#a6b2c2"
+  line-dark: "#303d4e"
+  strong-line-dark: "#60738b"
+  accent-dark: "#8be0bb"
+  accent-ink-dark: "#0b2118"
+  accent-soft-dark: "#203e35"
+  danger-dark: "#ffb4a6"
+  danger-bg-dark: "#3d2529"
+  focus-dark: "#8be0bb"
   print-white: "#ffffff"
 typography:
   headline:
@@ -146,7 +146,7 @@ This document extracts src/styles.css, src/App.tsx, src/main.tsx and public/logo
 
 ## Colors
 
-The palette pairs forest with cool paper-like neutrals; dark mode uses mint against green-charcoal surfaces. Frontmatter is the normative value table. Unsuffixed keys are light mode; corresponding -dark keys record the same semantic CSS property under data-theme=dark.
+The palette pairs forest with cool paper-like neutrals; dark mode uses mint accents against neutral charcoal/slate surfaces. Frontmatter is the normative value table. Unsuffixed keys are light mode; corresponding -dark keys record the same semantic CSS property under data-theme=dark.
 
 ### Primary
 
@@ -266,3 +266,11 @@ The compact toolbar above the portrait selects Photo or Attire and exposes adjus
 - **Don't** replace the approved studio direction with glow or decorative gradients.
 - **Don't** derive physical photo size from screen pixels or shrink printed photos to fit a page.
 - **Don't** present clothing overlays as face or body generation, or imply official passport acceptance.
+
+## Attire fitting tools
+
+The desktop sidebar keeps a two-column Transform / Warp / Erase / Restore group under the tabs. Phones place the same tools in a four-button row below Photo / Attire, with brush size and recovery nearby. Selected segments use an explicit border and raised surface; in dark mode, active controls are brighter slate while secondary text remains legible. References: 21st.dev’s Ruixen UI Segmented Button Group and shadcn/ui persistent Menubar; code remains original.
+
+Attire fitting uses a larger, uncropped preview. Eight resize targets, a separate rotation dot, and nine warp points use 44px hit areas. Editing guides use dark forest against the white photo in either theme. The print preview stays paper-white. Desktop panes expand vertically to retain the export bar; on phones, the fitting workspace places export after the controls so it cannot obscure the neck or handles.
+
+Erase and Restore are reversible clothing-mask brushes with adjustable size, cursor feedback, keyboard stamping, and one history step per stroke. They preserve the underlying photo. Warp deforms a bounded, nonfolding clothing mesh; output uses the same mesh and mask as the preview. Guide lines, points, and the cursor are never exported.

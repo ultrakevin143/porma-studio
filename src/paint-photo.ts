@@ -1,5 +1,7 @@
 import { compositionGeometry } from './composition.mjs';
 import type { PhotoSettings } from './photo';
+import { drawWarpedGarment, warpActive } from './warp.mjs';
+import { maskedGarment } from './garment-mask';
 
 type PortraitImage = (HTMLImageElement | ImageBitmap);
 export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -14,10 +16,12 @@ export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRender
   ctx.filter = 'none';
   if (garment && geometry.garment) {
     const g = geometry.garment;
+    const fabric = maskedGarment(garment,settings.outfitErase,width);
     ctx.save();
     ctx.translate(g.x + g.width / 2, g.y + g.height * .4);
     ctx.rotate((settings.outfitRotation || 0) * Math.PI / 180);
-    ctx.drawImage(garment, -g.width / 2, -g.height * .4, g.width, g.height);
+    if (warpActive(settings.outfitWarp)) drawWarpedGarment(ctx, fabric, g, settings.outfitWarp);
+    else ctx.drawImage(fabric, -g.width / 2, -g.height * .4, g.width, g.height);
     ctx.restore();
   }
   if (!original && settings.nameEnabled && settings.name.trim()) {

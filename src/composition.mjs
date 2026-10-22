@@ -9,5 +9,5 @@ export function compositionGeometry(image, settings, width, height, garment) {
   if (!garment) return { photo };
   const gw = width * settings.outfitScale / 100;
   return { photo, garment: { x: (width - gw) / 2 + width * settings.outfitX / 100,
-    y: offsetY + width * settings.outfitY / 100, width: gw, height: gw * garment.height / garment.width } };
+    y: offsetY + width * settings.outfitY / 100, width: gw, height: gw * garment.height / garment.width * (settings.outfitAspect || 1) } };
 }

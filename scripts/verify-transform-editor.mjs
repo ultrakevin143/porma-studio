@@ -25,7 +25,7 @@ async function mouseDrag(page, locator, dx, dy) {
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1366, height: 900 } });
   await open(page);
-  assert.equal(await page.locator('.transform-handle').count(), 4);
+  assert.equal(await page.locator('.transform-handle').count(), 9);
   for (const corner of ['nw', 'ne', 'sw', 'se']) {
     await mouseDrag(page, page.locator(`.transform-handle.${corner}`), corner.endsWith('e') ? 9 : -9, corner.startsWith('s') ? 9 : -9);
     assert.ok(await val(page, 'Outfit width') > 112);
@@ -51,7 +51,7 @@ try {
   await page.getByRole('button', { name: 'Attire', exact: true }).click();
   assert.equal(await val(page, 'Outfit position'), 0);
   assert.equal(await val(page, 'Outfit width'), scaled, 'Photo transformations leave the attire unchanged');
-  await mouseDrag(page, page.getByRole('button', { name: /^Move attire/ }), 12, 8);
+  await mouseDrag(page, page.getByRole('button', { name: /^Move attire\./ }), 12, 8);
   await page.getByRole('button', { name: 'Photo', exact: true }).click();
   assert.equal(await val(page, 'Zoom'), zoom, 'Attire transformations leave photo zoom unchanged');
   assert.ok(Math.abs(await val(page, 'Horizontal position') - 10) < .5);
@@ -60,7 +60,7 @@ try {
   await page.getByRole('button', { name: 'Attire', exact: true }).click();
   await field(page, 'Outfit rotation').fill('8');
   const canvasBeforeUndo = await page.locator('.outfit-drag-surface canvas').evaluate(c => c.toDataURL());
-  await page.getByRole('button', { name: /^Move attire/ }).focus();
+  await page.getByRole('button', { name: /^Move attire\./ }).focus();
   await page.keyboard.press('Control+z');
   assert.equal(await val(page, 'Outfit rotation'), 0);
   await page.keyboard.press('Control+Shift+z');

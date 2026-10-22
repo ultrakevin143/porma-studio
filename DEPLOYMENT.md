@@ -49,3 +49,10 @@ Additional tuxedo options, 22 October 2026:
 - Men's black tuxedo with satin lapels/bow tie and women's ivory tuxedo with black lapels/ribbon bow. Both are separate transparent 1254px square generated assets using the original outfits as composition references. Prompts are in branding/tuxedo-prompts.md.
 - Both use the existing independent-layer transform, rotation, history, and export pipeline. All four clothing styles remain available alongside Keep original.
 - Production build and targeted browser checks passed: transparent upper/neck pixels with opaque shirt/jacket pixels, selection, resize/undo, distinct 600×600 exports, 320px no-overflow layout, and offline selection with both assets precached.
+
+Advanced attire editing and dark theme, 22 October 2026:
+
+- Eight resize targets, outline dragging, rotation dot, center snapping, and a nine-point clothing warp mesh. Erase/Restore brushes use nondestructive garment masks; the original photo remains underneath. All effects share preview, worker, PNG, and PDF painting.
+- Desktop tools are under the tabs; phone tools sit below the layer selector. Neutral charcoal/slate dark surfaces replace the former green cast. The mobile export bar no longer obscures the fitting canvas; desktop panes expand to retain downloads.
+- Production build, 14 unit tests, transform regression, upload/mixed-sheet regression, and dedicated mesh raster checks passed locally. Advanced browser checks cover garment-only pixel changes, mask restoration/history, 44px targets, 320/390/768/1366px light/dark layouts, touch interruption, and offline PNG/PDF export. Physical-phone testing remains outstanding.
+- Design references from 21st.dev are recorded in THIRD_PARTY.md; no remote component scripts were added.
