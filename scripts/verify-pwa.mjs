@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PORMA_CHROME_PATH || 'C:/Users/Hp/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe' });
 const context = await browser.newContext();
 const page = await context.newPage();
-await page.goto('http://127.0.0.1:4176');
+await page.goto(process.env.PORMA_TEST_URL || 'http://127.0.0.1:4176');
 await page.evaluate(() => navigator.serviceWorker.ready);
 await page.reload();
 await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 });
