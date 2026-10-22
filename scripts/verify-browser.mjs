@@ -29,6 +29,7 @@ await page.getByRole('textbox', { name: 'Full name' }).fill('DELA CRUZ, MIGUEL A
 await page.waitForTimeout(500);
 assert.equal(await page.locator('.count-badge').innerText(), '12 pcs');
 assert.equal(await page.locator('.paper-photo').count(), 12);
+await page.waitForFunction(() => !document.querySelector('.portrait-image.updating') && Array.from(document.querySelectorAll('.paper-photo img')).every(image => image.complete && image.naturalWidth));
 const editedImage = await page.locator('.paper-photo img').first().getAttribute('src');
 await page.getByRole('button', { name: 'Compare original' }).click();
 await page.waitForTimeout(300);

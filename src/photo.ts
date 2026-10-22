@@ -3,7 +3,7 @@ import { paintPhoto } from './paint-photo';
 export type PhotoSettings = {
   zoom: number; x: number; y: number; brightness: number;
   background: string; outfit: 'original' | 'suit' | 'blazer';
-  outfitY: number; outfitX: number; outfitScale: number;
+  outfitY: number; outfitX: number; outfitScale: number; outfitRotation: number;
   nameEnabled: boolean; name: string;
 };
 const imageCache = new Map<string, Promise<HTMLImageElement>>();

@@ -247,6 +247,8 @@ Radix Tabs provides Photo / Attire / Copies behavior. Active tabs use accent tex
 
 The portrait is a real composited image with optional dashed framing guides. Paper retains its selected physical aspect ratio and places photos proportionally from layout measurements. Mixed quantities repack the sheet and add pages as needed. The primary visual endpoint is PDF download. The synthetic sample is identified in the interface and sample downloads.
 
+The compact toolbar above the portrait selects Photo or Attire and exposes adjustment undo/redo. The selection uses the existing soft accent segment treatment. Four (44px × 44px) transparent hit targets carry (11px) square resize markers with an accent outline. A one-pixel accent frame follows the visible selected layer; it is an editing aid and never appears in downloads. Handles stay inside the photo so cropped clothing remains adjustable. Dragging a layer and resizing it are separate gestures, each grouped into one undo step. Attire rotation uses a labeled slider in Fine-tune the fit. On desktop, the portrait fits its stage's available height and width without changing its aspect ratio; small phones reduce its size while retaining touch targets.
+
 ## Do's and Don'ts
 
 ### Do:

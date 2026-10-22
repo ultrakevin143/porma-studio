@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DragEvent, ReactNode } from 'react';
+import type { CSSProperties, DragEvent, ReactNode } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowsOutSimple, Check, CheckCircle, DownloadSimple, FrameCorners, ImageSquare, Info, Minus, Moon, Plus, Printer, ShieldCheck, ShirtFolded, SlidersHorizontal, Stack, Sun, UploadSimple, X } from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowsOutSimple, Check, CheckCircle, DownloadSimple, FrameCorners, ImageSquare, Info, Minus, Moon, Plus, Printer, ShieldCheck, ShirtFolded, SlidersHorizontal, Stack, Sun, UploadSimple, X } from '@phosphor-icons/react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { clampCount, packPhotos, PAPERS, PHOTO_SIZES } from './layout.mjs';
 import { forgetImage, loadImage, renderPhoto } from './photo';
 import type { PhotoSettings } from './photo';
-import { OutfitDragHandle } from './OutfitDragHandle';
+import { TransformEditor } from './TransformEditor';
+import { usePhotoHistory } from './usePhotoHistory';
 
 type PaperId = keyof typeof PAPERS;
 type Counts = Record<string, number>;
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-const DEFAULT_PHOTO: PhotoSettings = { zoom: 1, x: 0, y: 0, brightness: 100, background: '#ffffff', outfit: 'original', outfitY: 26, outfitX: 0, outfitScale: 112, nameEnabled: false, name: '' };
+const DEFAULT_PHOTO: PhotoSettings = { zoom: 1, x: 0, y: 0, brightness: 100, background: '#ffffff', outfit: 'original', outfitY: 26, outfitX: 0, outfitScale: 112, outfitRotation: 0, nameEnabled: false, name: '' };
 const OUTFITS = [
   { id: 'original', title: 'Keep original', detail: 'Your own clothing', image: null },
   { id: 'suit', title: 'Suit & tie', detail: 'Navy jacket, white shirt', image: '/assets/suit-template.png' },
@@ -25,7 +26,8 @@ function SectionHeading({ children, action }: { children: ReactNode; action?: Re
 function saveFile(blob: Blob, name: string) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
 
 export default function App() {
-  const [settings, setSettings] = useState<PhotoSettings>({ ...DEFAULT_PHOTO });
+  const { settings, setSettings, resetSettings, begin, end, cancel, undo, redo, canUndo, canRedo } = usePhotoHistory({ ...DEFAULT_PHOTO });
+  const [editLayer, setEditLayer] = useState<'photo' | 'attire'>('photo');
   const [source, setSource] = useState('/assets/demo-portrait.png');
   const [originalSource, setOriginalSource] = useState('/assets/demo-portrait.png');
   const [fileName, setFileName] = useState('Try it with a sample');
@@ -68,8 +70,19 @@ export default function App() {
   const currentPage = Math.min(pageIndex, Math.max(0, pages.length - 1));
   const { needRefresh: [needRefresh], offlineReady: [offlineReady], updateServiceWorker } = useRegisterSW();
   const update = <K extends keyof PhotoSettings>(key: K, value: PhotoSettings[K]) => setSettings(s => ({ ...s, [key]: value }));
-  const moveOutfit = useCallback((outfitX: number, outfitY: number) => setSettings(s => ({ ...s, outfitX, outfitY })), []);
-  const canDragOutfit = tab === 'attire' && settings.outfit !== 'original' && !showOriginal && !busy;
+  const transform = useCallback((patch: Partial<PhotoSettings>) => setSettings(s => ({ ...s, ...patch })), [setSettings]);
+  const activeLayer = settings.outfit === 'original' ? 'photo' : editLayer;
+  const canTransform = (tab === 'photo' || tab === 'attire') && !showOriginal && !busy;
+  useEffect(() => {
+    const historyKey = (event: KeyboardEvent) => {
+      if (busy || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input:not([type=range]):not([type=checkbox]), textarea, [contenteditable=true]')) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' || key === 'y') { event.preventDefault(); if (key === 'y' || event.shiftKey) redo(); else undo(); }
+    };
+    window.addEventListener('keydown', historyKey);
+    return () => window.removeEventListener('keydown', historyKey);
+  }, [busy, undo, redo]);
 
   useEffect(() => {
     const install = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
@@ -141,8 +154,8 @@ export default function App() {
       for (const old of objectUrls.current) { forgetImage(old); URL.revokeObjectURL(old); }
       objectUrls.current = [url];
       setSource(url); setOriginalSource(url); setFileName(file.name); setIsDemo(false); setCutout(false);
-      setSettings(s => ({ ...DEFAULT_PHOTO, name: s.name, nameEnabled: s.nameEnabled }));
-      setShowOriginal(false); setTab('photo');
+      resetSettings({ ...DEFAULT_PHOTO, name: settings.name, nameEnabled: settings.nameEnabled });
+      setShowOriginal(false); setTab('photo'); setEditLayer('photo');
       setNotice(image.width < 600 || image.height < 600 ? 'Photo loaded. A higher-resolution image will give sharper large prints.' : 'Photo loaded. Your image stays on this device.');
     } catch (e) { forgetImage(url); URL.revokeObjectURL(url); setError((e as Error).message); }
     if (fileInput.current) fileInput.current.value = '';
@@ -246,7 +259,7 @@ export default function App() {
       <div className="mobile-switch"><button className={mobileView === 'edit' ? 'selected' : ''} onClick={() => setMobileView('edit')}><SlidersHorizontal size={16} /> Edit photo</button><button className={mobileView === 'sheet' ? 'selected' : ''} onClick={() => { setMobileView('sheet'); setTab('copies'); }}><Stack size={16} /> Print sheet <span>{total}</span></button></div>
       <div className={`studio view-${mobileView}`}>
         <aside className="inspector" aria-label="Photo controls">
-          <Tabs.Root value={tab} onValueChange={value => { setTab(value); if (value !== 'copies') setMobileView('edit'); }}>
+          <Tabs.Root value={tab} onValueChange={value => { setTab(value); if (value !== 'copies') { setMobileView('edit'); setEditLayer(value === 'attire' ? 'attire' : 'photo'); } }}>
             <Tabs.List className="tool-tabs" aria-label="Editing tools"><Tabs.Trigger value="photo"><ImageSquare size={17} /> Photo</Tabs.Trigger><Tabs.Trigger value="attire"><ShirtFolded size={17} /> Attire</Tabs.Trigger><Tabs.Trigger value="copies"><Stack size={17} /> Copies</Tabs.Trigger></Tabs.List>
             <div className="inspector-body">
               <Tabs.Content value="photo">
@@ -263,8 +276,8 @@ export default function App() {
               </Tabs.Content>
               <Tabs.Content value="attire">
                 <SectionHeading>Dress for the occasion</SectionHeading><p className="hint intro-hint">Choose your look. Your face stays yours.</p>
-                <div className="outfit-list">{OUTFITS.map(outfit => <button className={`outfit ${settings.outfit === outfit.id ? 'selected' : ''}`} key={outfit.id} disabled={!!busy} aria-pressed={settings.outfit === outfit.id} onClick={() => { update('outfit', outfit.id); setShowOriginal(false); }}><span className="outfit-thumb">{outfit.image ? <img src={outfit.image} alt="" /> : <ShirtFolded size={27} />}</span><span><strong>{outfit.title}</strong><small>{outfit.detail}</small></span><span className="selection-radio">{settings.outfit === outfit.id && <Check size={12} weight="bold" />}</span></button>)}</div>
-                {settings.outfit !== 'original' && <><SectionHeading action={<button className="text-button" onClick={() => setSettings(s => ({ ...s, outfitY: 26, outfitX: 0, outfitScale: 112 }))}>Reset</button>}>Fine-tune the fit</SectionHeading><p className="hint intro-hint">Line up the collar below your chin. Check shoulders and any overlapping hair.</p><Range label="Outfit height" value={settings.outfitY} min={5} max={70} suffix="%" onChange={v => update('outfitY', v)} /><Range label="Outfit width" value={settings.outfitScale} min={70} max={170} suffix="%" onChange={v => update('outfitScale', v)} /><Range label="Outfit position" value={settings.outfitX} min={-30} max={30} onChange={v => update('outfitX', v)} /></>}
+                <div className="outfit-list">{OUTFITS.map(outfit => <button className={`outfit ${settings.outfit === outfit.id ? 'selected' : ''}`} key={outfit.id} disabled={!!busy} aria-pressed={settings.outfit === outfit.id} onClick={() => { update('outfit', outfit.id); setEditLayer(outfit.id === 'original' ? 'photo' : 'attire'); setShowOriginal(false); }}><span className="outfit-thumb">{outfit.image ? <img src={outfit.image} alt="" /> : <ShirtFolded size={27} />}</span><span><strong>{outfit.title}</strong><small>{outfit.detail}</small></span><span className="selection-radio">{settings.outfit === outfit.id && <Check size={12} weight="bold" />}</span></button>)}</div>
+                {settings.outfit !== 'original' && <><SectionHeading action={<button className="text-button" onClick={() => setSettings(s => ({ ...s, outfitY: 26, outfitX: 0, outfitScale: 112, outfitRotation: 0 }))}>Reset</button>}>Fine-tune the fit</SectionHeading><p className="hint intro-hint">Line up the collar below your chin. Check shoulders and any overlapping hair.</p><Range label="Outfit height" value={settings.outfitY} min={5} max={70} suffix="%" onChange={v => update('outfitY', v)} /><Range label="Outfit width" value={settings.outfitScale} min={70} max={170} suffix="%" onChange={v => update('outfitScale', v)} /><Range label="Outfit position" value={settings.outfitX} min={-30} max={30} onChange={v => update('outfitX', v)} /><Range label="Outfit rotation" value={settings.outfitRotation} min={-15} max={15} step={.5} suffix="°" onChange={v => update('outfitRotation', v)} /></>}
                 <div className="inline-note"><Info size={17} /><p>These are adjustable clothing overlays. They do not generate a new face or body.</p></div>
               </Tabs.Content>
               <Tabs.Content value="copies">
@@ -280,14 +293,18 @@ export default function App() {
         </aside>
         <section className="portrait-area" aria-label="Photo preview">
           <div className="pane-heading"><span>Photo preview</span><button className="icon-button" aria-label="Toggle face framing guides" aria-pressed={guides} onClick={() => setGuides(v => !v)}><FrameCorners size={19} /></button></div>
+          <div className="transform-toolbar" aria-label="Photo editing controls">
+            <div className="layer-switch" aria-label="Layer to edit"><button aria-pressed={activeLayer === 'photo'} disabled={!!busy || showOriginal} onClick={() => { setEditLayer('photo'); setTab('photo'); }}><ImageSquare size={14} />Photo</button><button aria-pressed={activeLayer === 'attire'} disabled={!!busy || showOriginal || settings.outfit === 'original'} title={settings.outfit === 'original' ? 'Choose an outfit in the Attire tab first' : 'Edit the attire layer'} onClick={() => { setEditLayer('attire'); setTab('attire'); }}><ShirtFolded size={14} />Attire</button></div>
+            <div className="history-controls"><button className="icon-button" aria-label="Undo photo adjustment" title="Undo (Ctrl/⌘ Z)" disabled={!canUndo || !!busy} onClick={undo}><ArrowCounterClockwise size={17} /></button><button className="icon-button" aria-label="Redo photo adjustment" title="Redo (Ctrl/⌘ Shift Z)" disabled={!canRedo || !!busy} onClick={redo}><ArrowClockwise size={17} /></button></div>
+          </div>
           <div className="portrait-stage">
-            <div className={`portrait-image ${rendering ? 'updating' : ''}`} style={{ aspectRatio: `${selectedSize.width} / ${selectedSize.height}` }}>
+            <div className={`portrait-image ${rendering ? 'updating' : ''}`} style={{ aspectRatio: `${selectedSize.width} / ${selectedSize.height}`, '--photo-ratio': selectedSize.height / selectedSize.width } as CSSProperties}>
               {previews[previewSize] ? <img src={showOriginal && comparison ? comparison : previews[previewSize]} alt={isDemo ? 'Synthetic sample portrait showing current edits' : 'Your portrait with current edits'} draggable={false} /> : <div className="photo-skeleton" aria-label="Preparing photo preview" />}
               {guides && <div className="face-guides" aria-hidden="true"><div className="head-guide" /><span className="eye-guide" /><span className="chin-guide" /></div>}
-              {canDragOutfit && <OutfitDragHandle key={`${source}-${previewSize}-${settings.outfit}`} source={source} settings={settings} ratio={selectedSize.height / selectedSize.width} onMove={moveOutfit} />}
+              {canTransform && <TransformEditor key={`${source}-${previewSize}-${settings.outfit}-${activeLayer}`} source={source} settings={settings} ratio={selectedSize.height / selectedSize.width} layer={activeLayer} onChange={transform} onBegin={begin} onEnd={end} onCancel={cancel} />}
             </div>
           </div>
-          {canDragOutfit && <p className="outfit-drag-hint" id="outfit-drag-hint"><ArrowsOutSimple size={14} /> Drag attire to fit. Arrow keys work too.</p>}
+          {canTransform && <p className="outfit-drag-hint" id="outfit-drag-hint"><ArrowsOutSimple size={14} />Drag {activeLayer} to move. Pull a corner to resize.</p>}
           <div className="preview-size-switch" aria-label="Preview photo size">{PHOTO_SIZES.map(s => <button key={s.id} aria-pressed={previewSize === s.id} onClick={() => setPreviewSize(s.id)}>{s.name}</button>)}</div>
           <div className="photo-caption"><span className="file-name">{fileName}</span>{isDemo && <small>Synthetic sample. Upload your photo to begin.</small>}</div>
           <div className="photo-actions"><button className="button ghost" aria-pressed={showOriginal} onClick={() => setShowOriginal(v => !v)}><ArrowsOutSimple size={16} />{showOriginal ? 'Show edited' : 'Compare original'}</button><button className="button ghost" disabled={!!busy || rendering} onClick={exportPhoto}><DownloadSimple size={16} /> Save photo</button></div>

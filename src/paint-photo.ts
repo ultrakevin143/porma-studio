@@ -14,7 +14,11 @@ export function paintPhoto(ctx: CanvasRenderingContext2D | OffscreenCanvasRender
   ctx.filter = 'none';
   if (garment && geometry.garment) {
     const g = geometry.garment;
-    ctx.drawImage(garment, g.x, g.y, g.width, g.height);
+    ctx.save();
+    ctx.translate(g.x + g.width / 2, g.y + g.height * .4);
+    ctx.rotate((settings.outfitRotation || 0) * Math.PI / 180);
+    ctx.drawImage(garment, -g.width / 2, -g.height * .4, g.width, g.height);
+    ctx.restore();
   }
   if (!original && settings.nameEnabled && settings.name.trim()) {
     const strip = width * .10;

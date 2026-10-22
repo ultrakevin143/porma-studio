@@ -36,7 +36,8 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 
 - JPG, PNG, and WebP upload with type, byte-size, and decoded-image limits.
 - Crop/zoom, horizontal/vertical position, and brightness controls.
-- Original clothing, navy suit and tie, or charcoal blazer. Drag the attire directly on the photo in the Attire tab with a mouse or finger; arrow keys move it 1%, or 5% with Shift. Sliders adjust width, horizontal position, and height. The face stays in place.
+- Original clothing, navy suit and tie, or charcoal blazer. Select Photo or Attire above the preview to drag that layer independently, or pull one of four corner handles to resize proportionally. Attire resizes around the collar; sliders adjust width, horizontal position, height, and rotation from -15° to 15°.
+- Undo/redo for the last 50 photo adjustments. Each direct drag or resize is one undo step. Keyboard arrows move the selected layer (or resize a focused corner); Shift makes larger steps. Ctrl/Cmd Z and Ctrl/Cmd Shift Z undo and redo outside text fields.
 - Optional on-device background removal in a dedicated worker, with cancellation and white, pale blue, and gray replacement backgrounds.
 - Independent 0-99 piece counts for 1x1, 2x2, and 35x45 mm passport-style photos.
 - Optional name strip inside the selected physical photo boundary.
@@ -54,6 +55,8 @@ Background removal is optional; its first use downloads a model and runs locally
 
 Photos and edits are held in memory and cleared on refresh. Download before refreshing, installing an update, or closing the page. No portraits are sent to a server. The app downloads its background-removal model and engine from the library's asset hosts. The generated sample is explicitly labeled synthetic.
 
+Undo covers photo settings such as framing, outfit fit, brightness, background color, and name-strip edits. Uploading a new photo clears this adjustment history. Background removal/restoration and piece counts use their own controls and are not included in adjustment undo.
+
 Passport-style means a 35x45 mm layout preset, not official acceptance. Check the issuing authority for the required size and whether editing is permitted.
 
 ## Printing
@@ -65,6 +68,8 @@ Use the matching paper size and **Actual size / 100%**. Turn off Fit to page. Ou
 `npm test` checks mixed-size layout, exact dimensions, copy preservation, pagination, bounds, non-overlap, format alignment, and preview/export geometry. `npm run build` runs TypeScript and the production/PWA build. Against `npm run preview -- --port 4176`, run `node scripts/verify-background.mjs` for real inference with a page heartbeat, cancellation, retry, and restoration; `node scripts/verify-background-recovery.mjs` checks worker failure, unsupported browsers, and cancelling actual inference on an emulated phone viewport. Set `PORMA_TEST_URL` to target another server. Browser verification is documented under `.impeccable/review/` when present.
 
 `node scripts/verify-attire-drag.mjs` verifies live mouse dragging, keyboard movement, format changes, outside release, Escape, a synthesized blur event, export dimensions, Chromium touch emulation, second-finger interruption, and touch cancellation. These checks do not replace testing on a physical phone.
+
+`node scripts/verify-transform-editor.mjs` checks all four resize handles, independent layer editing, collar anchoring, grouped undo/redo, rotation in exported pixels, exact print dimensions, undistorted responsive previews, 44px touch targets, and interrupted touch resizing. Captures cover light/dark at 1366px, 390px, and 320px. Unit tests cover history branching, cancellation, limits, and proportional resize geometry.
 
 ## Assets and attribution
 

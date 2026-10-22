@@ -36,3 +36,10 @@ Direct attire positioning:
 - In Attire, choose an outfit and drag it on the portrait with a mouse or finger. A small canvas shares export painting logic and updates while the pointer is held; the face stays fixed. Sliders stay in sync, and keyboard arrows move the outfit with larger steps on Shift.
 - Pointer capture supports releasing outside the photo. Escape, window blur, a second finger, and pointer cancellation end the gesture safely. The fit persists across photo formats and is included in downloads.
 - Regression coverage: desktop mouse/keyboard, outside release and limits, Escape and synthesized window blur, exact passport PNG dimensions, Chromium-emulated touch at 390px, two-finger interruption, cancellation, and a successful subsequent drag. Physical-phone gestures remain untested.
+
+Layer fitting tools, 22 October 2026:
+
+- Photo/Attire selection, independent dragging and proportional corner resizing, collar-anchored attire scale, and a -15° to 15° attire rotation slider.
+- Bounded adjustment history with one undo step per direct gesture, redo, and keyboard shortcuts. Uploading a new source resets this history. Removal/restoration and copy quantities remain separate from adjustment history.
+- Export and worker/live previews share rotated garment painting. Selection frames and handles are never exported.
+- Unit coverage includes grouped history, redo branching, cancellation, transform limits, and collar anchoring. Browser coverage includes all four mouse resize handles, independent layers, rotation in exported pixels, responsive aspect ratios, 44px touch handles, cancellation, and offline editing/export. Touch checks use Chromium emulation, not a physical phone.
