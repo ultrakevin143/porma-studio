@@ -25,7 +25,7 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
   .photo-actions{padding-bottom:13px;padding-top:7px;flex-direction:row}
   .photo-caption{margin-top:12px;min-height:32px}
   .sheet-stage{min-height:0;overflow:hidden;flex:1}
-  .paper{max-width:min(280px,calc((100dvh - 455px)*.71))}
+  .paper{max-width:clamp(160px,calc((100dvh - 455px)*.71),280px)}
   .paper-meta{padding-top:16px}
   .page-controls{margin-top:8px}
   .edit-copies{margin-bottom:8px}
