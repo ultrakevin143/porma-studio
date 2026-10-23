@@ -10,7 +10,7 @@ try {
   await page.route('**/background.worker-*.js', route => route.abort('failed'));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('.portrait-image img')?.complete);
-  await page.getByText('Background & lighting', { exact: true }).click();
+  await page.locator('.background-section>summary').click();
   const original = await page.locator('.portrait-image img').getAttribute('src');
   await page.getByRole('button', { name: 'Remove background', exact: true }).click();
   await page.getByRole('alert').waitFor();
@@ -26,7 +26,7 @@ try {
   await unsupported.addInitScript(() => { window.OffscreenCanvas = undefined; });
   await unsupported.goto(base);
   await unsupported.waitForFunction(() => document.querySelector('.portrait-image img')?.complete);
-  await unsupported.getByText('Background & lighting', { exact: true }).click();
+  await unsupported.locator('.background-section>summary').click();
   await unsupported.getByRole('button', { name: 'Remove background', exact: true }).click();
   assert.match(await unsupported.getByRole('alert').innerText(), /worker image processing/);
   assert.equal(await unsupported.locator('.processing').count(), 0);
@@ -37,7 +37,7 @@ try {
   // Cancel while the real model is running, after its downloads/session startup.
   const active = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
   await active.goto(base);
-  await active.getByText('Background & lighting', { exact: true }).click();
+  await active.locator('.background-section>summary').click();
   const workerReady = active.waitForEvent('worker', { predicate: worker => worker.url().includes('background.worker') });
   await active.getByRole('button', { name: 'Remove background', exact: true }).click();
   const worker = await workerReady;

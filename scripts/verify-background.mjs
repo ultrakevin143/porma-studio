@@ -12,7 +12,7 @@ let result;
 try {
   await page.goto(process.env.PORMA_TEST_URL || 'http://127.0.0.1:4176');
   await page.waitForFunction(() => document.querySelector('.portrait-image img')?.complete);
-  await page.getByText('Background & lighting', { exact: true }).click();
+  await page.locator('.background-section>summary').click();
   const original = await page.locator('.portrait-image img').getAttribute('src');
   await page.getByRole('button', { name: 'Remove background', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel removal' }).click({ timeout: 2000 });
