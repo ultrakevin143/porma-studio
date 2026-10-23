@@ -9,6 +9,7 @@ import { forgetImage, loadImage, renderPhoto } from './photo';
 import type { PhotoSettings } from './photo';
 import { TransformEditor } from './TransformEditor';
 import { EditorViewport } from './EditorViewport';
+import { QuickGuide } from './QuickGuide';
 import { useLocalDraft } from './useLocalDraft';
 import type { StoredDraft } from './draft';
 import { SAMPLE_CREDIT, creditSamplePng } from './sample-credit';
@@ -68,8 +69,15 @@ export default function App() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'light');
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [offline, setOffline] = useState(!navigator.onLine);
+  const [guideStep, setGuideStep] = useState<number | null>(() => {
+    try { return localStorage.getItem('porma-guide-v1') ? null : 0; }
+    catch { return 0; }
+  });
   const fileInput = useRef<HTMLInputElement>(null);
   const help = useRef<HTMLDialogElement>(null);
+  const guideRegion = useRef<HTMLDivElement>(null);
+  const guideButton = useRef<HTMLButtonElement>(null);
+  const paperDetails = useRef<HTMLDetailsElement>(null);
   const objectUrls = useRef<string[]>([]);
   const previewUrls = useRef<string[]>([]);
   const uploadSequence = useRef(0);
@@ -99,6 +107,26 @@ export default function App() {
   const sampleCredit = legacySample ? SAMPLE_CREDIT : 'AI-generated demonstration portrait of Avril Lavigne for Porma Studio. Fictional studio image; not an official ID photo.';
   const selectedOutfit = OUTFITS.find(outfit => outfit.id === settings.outfit)!;
   const canTransform = (tab === 'photo' || tab === 'attire') && !showOriginal && !busy;
+  function navigateGuide(step: number) {
+    setGuideStep(step);
+    setTab(step === 0 ? 'photo' : step === 1 ? 'attire' : 'copies');
+    setMobileView(step === 3 ? 'sheet' : 'edit');
+    requestAnimationFrame(() => {
+      guideRegion.current?.scrollIntoView({ block: 'nearest' });
+      guideRegion.current?.querySelector('h2')?.focus({ preventScroll: true });
+    });
+  }
+  function dismissGuide() {
+    setGuideStep(null);
+    try { localStorage.setItem('porma-guide-v1', 'seen'); } catch { /* The editor works without persistent storage. */ }
+    guideButton.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (guideStep === null) return;
+    const next = tab === 'photo' ? 0 : tab === 'attire' ? 1 : guideStep === 3 ? 3 : 2;
+    if (next !== guideStep) setGuideStep(next);
+    if (guideStep === 3 && paperDetails.current) paperDetails.current.open = true;
+  }, [tab, guideStep]);
   useEffect(() => {
     const historyKey = (event: KeyboardEvent) => {
       if (busy || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -295,7 +323,7 @@ export default function App() {
       <div className="header-right"><span className="local-note"><ShieldCheck size={17} /> Edited on your device</span><div className="theme-toggle" aria-label="Appearance"><button aria-label="Use light theme" aria-pressed={theme === 'light'} onClick={() => changeTheme('light')}><Sun size={17} /></button><button aria-label="Use dark theme" aria-pressed={theme === 'dark'} onClick={() => changeTheme('dark')}><Moon size={17} /></button></div><button className="button ghost install-button" onClick={installApp}><ArrowDown size={16} /> Install app</button><button className="icon-button" aria-label="Help and print instructions" onClick={() => help.current?.showModal()}><Info size={20} /></button></div>
     </header>
     <main id="workspace">
-      <div className="page-heading"><div><h1>Your photo. Ready for print.</h1><p>A little polish. The right number of copies.</p></div><button className="button secondary" disabled={!!busy || !draft.ready} onClick={() => fileInput.current?.click()}><UploadSimple size={17} /> Upload photo</button></div>
+      <div className="page-heading"><div><h1>Your photo. Ready for print.</h1><p>A little polish. The right number of copies.</p></div><div className="heading-actions"><button ref={guideButton} className="button secondary" aria-expanded={guideStep !== null} aria-controls="quick-guide" onClick={() => navigateGuide(0)}><Info size={17} />Quick guide</button><button className="button secondary" disabled={!!busy || !draft.ready} onClick={() => fileInput.current?.click()}><UploadSimple size={17} /> Upload photo</button></div></div>
       <input ref={fileInput} className="visually-hidden" type="file" name="portrait" accept="image/jpeg,image/png,image/webp" aria-label="Upload portrait" onChange={e => void upload(e.target.files?.[0])} />
       {(offline || offlineReady || needRefresh) && <div className="app-notice"><CheckCircle size={16} /><span>{offline ? 'You are offline. Editing and downloads still work. The background tool may need a connection.' : needRefresh ? 'An app update is ready. Save your draft or download before reloading.' : 'Ready for offline editing.'}</span>{needRefresh && <button disabled={!draft.ready || draft.status.startsWith('Saving')} onClick={() => updateServiceWorker(true)}>Reload app</button>}</div>}
       {error && <div className="error-banner" role="alert"><Info size={18} /><span>{error}</span><button className="icon-button" aria-label="Dismiss error" onClick={() => setError('')}><X size={16} /></button></div>}
@@ -305,6 +333,7 @@ export default function App() {
           <Tabs.Root value={tab} onValueChange={value => { setTab(value); if (value !== 'copies') { setMobileView('edit'); } }}>
             <Tabs.List className="tool-tabs" aria-label="Editing tools"><Tabs.Trigger value="photo"><ImageSquare size={17} /> Photo</Tabs.Trigger><Tabs.Trigger value="attire"><ShirtFolded size={17} /> Attire</Tabs.Trigger><Tabs.Trigger value="copies"><Stack size={17} /> Copies</Tabs.Trigger></Tabs.List>
             <div className="inspector-body" tabIndex={0} role="region" aria-label="Scrollable settings">
+              <div ref={guideRegion} id="quick-guide">{guideStep !== null && <QuickGuide step={guideStep} onStep={navigateGuide} onDismiss={dismissGuide} />}</div>
               <Tabs.Content value="photo">
                 <SectionHeading>Your portrait</SectionHeading>
                 <div className={`upload-zone ${dragging ? 'is-dragging' : ''}`} onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
@@ -360,7 +389,7 @@ export default function App() {
                 <div className="copy-list">{PHOTO_SIZES.map(size => <div className="copy-row" key={size.id}><div><strong>{size.name}</strong><small>{size.id === 'passport' ? '35 × 45 mm' : `${size.name} inches`}</small></div><div className="counter"><button aria-label={`Remove one ${size.name} copy`} disabled={counts[size.id] === 0} onClick={() => setCounts(c => ({ ...c, [size.id]: clampCount(c[size.id] - 1) }))}><Minus size={14} /></button><input type="number" name={`copies-${size.id}`} inputMode="numeric" min="0" max="99" aria-label={`${size.name} pieces`} value={counts[size.id]} onChange={e => setCounts(c => ({ ...c, [size.id]: clampCount(e.target.value) }))} /><button aria-label={`Add one ${size.name} copy`} disabled={counts[size.id] === 99} onClick={() => setCounts(c => ({ ...c, [size.id]: clampCount(c[size.id] + 1) }))}><Plus size={14} /></button></div><span className="pcs">pcs</span></div>)}</div>
                 <div className="copy-total"><span>Total pictures</span><strong>{total} pcs</strong></div>
                 <SectionHeading>Name strip</SectionHeading><label className="check-label"><input type="checkbox" name="include-name" checked={settings.nameEnabled} onChange={e => update('nameEnabled', e.target.checked)} />Include a name on each photo</label>{settings.nameEnabled && <label className="field name-field"><span>Full name</span><input type="text" name="full-name" value={settings.name} maxLength={80} placeholder="e.g. DELA CRUZ, MIGUEL A." onChange={e => update('name', e.target.value)} /><small>Fits inside the selected photo size.</small></label>}
-                <details><summary>Paper & spacing</summary><div className="details-content"><label className="field"><span>Paper size</span><select name="paper-size" value={paperId} onChange={e => { setPaperId(e.target.value as PaperId); setPageIndex(0); }}>{Object.entries(PAPERS).map(([id, p]) => <option value={id} key={id}>{p.name} ({p.label})</option>)}</select></label><Range label="Outer margin" value={margin} min={0} max={15} suffix=" mm" onChange={setMargin} /><Range label="Space between photos" value={gap} min={0} max={5} suffix=" mm" onChange={setGap} /><label className="check-label"><input type="checkbox" name="cut-guides" checked={cutGuides} onChange={e => setCutGuides(e.target.checked)} />Thin cutting guides</label><p className="hint">A small outer margin helps prevent printer clipping. Borderless printing depends on your printer.</p></div></details>
+                <details ref={paperDetails}><summary>Paper & spacing</summary><div className="details-content"><label className="field"><span>Paper size</span><select name="paper-size" value={paperId} onChange={e => { setPaperId(e.target.value as PaperId); setPageIndex(0); }}>{Object.entries(PAPERS).map(([id, p]) => <option value={id} key={id}>{p.name} ({p.label})</option>)}</select></label><Range label="Outer margin" value={margin} min={0} max={15} suffix=" mm" onChange={setMargin} /><Range label="Space between photos" value={gap} min={0} max={5} suffix=" mm" onChange={setGap} /><label className="check-label"><input type="checkbox" name="cut-guides" checked={cutGuides} onChange={e => setCutGuides(e.target.checked)} />Thin cutting guides</label><p className="hint">A small outer margin helps prevent printer clipping. Borderless printing depends on your printer.</p></div></details>
                 <section className="print-check" aria-label="Print calibration">
                   <SectionHeading>Check print size</SectionHeading>
                   <p className="hint">Print a test on {paper.name} paper. Measure the 50 mm rulers and 1 × 1 / 2 × 2 outlines before printing your photos.</p>

@@ -38,6 +38,12 @@ typography:
     fontWeight: 700
     lineHeight: 1.3
     letterSpacing: "-1px"
+  metadata:
+    fontSize: "13px"
+    lineHeight: 1.5
+  data-label:
+    fontSize: "15px"
+    fontWeight: 750
   brand:
     fontFamily: "'Manrope Variable', sans-serif"
     fontSize: "22px"
@@ -45,23 +51,23 @@ typography:
     letterSpacing: "-0.8px"
   title:
     fontFamily: "'Manrope Variable', sans-serif"
-    fontSize: "13px"
+    fontSize: "18px"
     fontWeight: 750
     lineHeight: 1.5
-    letterSpacing: "-0.15px"
+    letterSpacing: "-0.015em"
   body:
     fontFamily: "'Manrope Variable', sans-serif"
-    fontSize: "12px"
-    lineHeight: 1.85
+    fontSize: "16px"
+    lineHeight: 1.65
   label:
     fontFamily: "'Manrope Variable', sans-serif"
-    fontSize: "12px"
+    fontSize: "14px"
     fontWeight: 700
     lineHeight: 1.4
   hint:
     fontFamily: "'Manrope Variable', sans-serif"
-    fontSize: "11px"
-    lineHeight: 1.7
+    fontSize: "16px"
+    lineHeight: 1.65
 rounded:
   field: "6px"
   control: "8px"
@@ -141,7 +147,7 @@ This document extracts src/styles.css, src/App.tsx, src/main.tsx and public/logo
 - A portrait-first workspace with a physical contact-sheet preview.
 - Border-based grouping and restrained tonal layering.
 - Forest accents in light mode and mint accents in dark mode.
-- Compact Manrope typography, with tabular numerals for changing values.
+- Readable Manrope typography, with tabular numerals for changing values.
 - Responsive canvas tools, a bounded desktop settings scroller, and normal phone page flow.
 
 ## Colors
@@ -175,26 +181,24 @@ Error feedback uses danger and danger-bg pairs for text and its supporting surfa
 
 **Display and Body Font:** self-hosted Manrope Variable, with sans-serif fallback, imported through @fontsource-variable/manrope. There is no separate display or mono family. The wordmark's second word uses weight (450).
 
-**Character:** compact, measured and suited to a working editor. The implemented scale is denser than the provisional direction's suggested sizes; values here describe the code rather than promote earlier estimates into tokens.
+**Character:** practical and readable, with stable roles across phones and desktops. Manrope and the existing palette remain authoritative. Instructions and help use 16px (1rem), ordinary controls 14px, metadata 13px, data labels 15px, and section headings 18px. Relative CSS tokens preserve browser font scaling. Narrow inspector text wraps naturally; longer help paragraphs stay within 65ch.
 
 ### Hierarchy
 
-- **Headline:** the headline role serves the page title; it becomes (26px) below (1150px), (24px) in the intermediate two-column layout, and (23px) on phones.
-- **Brand:** the brand role serves the wordmark; phones use (19px).
-- **Title:** the title role serves inspector headings; phones use (14px). Dialog titles are (21px), then (20px) on phones.
-- **Body:** the body role records help-dialog prose, which becomes (13px) on phones. General UI text is sized by component; this build establishes no universal paragraph role.
-- **Label:** the label role records ordinary action buttons. Tool navigation uses weight (650).
-- **Hint:** the hint role records instructions; phones use (12px).
-
-Metadata is usually (10–11px); mobile copy labels grow to (14px). These are observed component treatments, not a new universal scale for future screens.
+- **Headline:** 29px base, 26px on phones and compact desktop layouts, with short-window reductions retained.
+- **Brand:** 22px base; 19px on phones and 18px below 360px.
+- **Title:** 18px inspector headings with 750 weight. Dialog titles retain 20–21px.
+- **Body and hint:** 16px / 1.65 for readable instructions, the quick guide, and help text.
+- **Label:** 14px for controls, tool tabs, range labels and action buttons; data labels use 15px.
+- **Metadata:** 13px / 1.5 for dimensions, draft status, source labels and secondary print notes. Essential instructions never use the old 8–12px scale.
 
 **The Count Alignment Rule.** Use tabular numerals for copy inputs, totals, range readouts, count badges and pagination.
 
 ## Layout
 
-The canvas is centered at maximum width (1520px) with outer gutters from the gutter token. The actual header is (76px). Three adjacent panes use a (290px) inspector, flexible portrait area with minimum width (300px), and sheet pane spanning (275–330px). Above (1500px) they become (310px), a flexible minimum (350px), and (350px). These are implemented dimensions; the direction contract's earlier header and inspector dimensions were provisional.
+The canvas is centered at maximum width (1520px) with outer gutters from the gutter token. The actual header is (76px). The desktop panes use a 320px inspector, flexible portrait area, and 300px sheet pane. At 901–1150px, the inspector is 300px and the sheet is 240px; attire tools use two columns. Above 1500px, the outer panes are 340px and 350px. The wider inspector gives larger labels space to wrap.
 
-Above (900px), the root occupies 100dvh in a flex column. The header and heading consume their natural rows; the editor fills the remaining height with minmax(0,1fr) and a (64px) export row. The settings region has min-height:0, a visible scrollbar and stable gutter. Its tabs and compact privacy footer remain outside that region. The portrait scales proportionally within its available stage; paper remains secondary. At heights at or below (680px), header/heading chrome condenses. At extreme heights at or below (480px), the shell falls back to one ordinary page scroller.
+Above (900px), the root occupies 100dvh in a flex column. The header and heading consume their natural rows; the editor fills the remaining height with minmax(0,1fr) and an automatically sized export row with a 78px minimum. The settings region has min-height:0, a visible scrollbar and stable gutter. Its tabs and compact privacy footer remain outside that region. The portrait scales proportionally within its available stage; paper remains secondary. At heights at or below (680px), header/heading chrome condenses. At extreme heights at or below (480px), the shell falls back to one ordinary page scroller.
 
 At (1150px) and below, gutters become (22px) and panes tighten. From (761px) through (900px), the inspector occupies the left column and portrait and sheet stack in the right. At (760px) and below, gutters become (16px), the header becomes (66px), and Edit photo / Print sheet is the top-level view switch. In Edit photo, Photo / Attire / Copies tabs sit above the portrait and active controls follow the preview. Print sheet hides the portrait and tool tabs, retaining copy controls below the paper.
 
@@ -297,3 +301,7 @@ The default square portrait of Avril Lavigne is AI-generated for demonstration a
 ## Print size check
 
 Copies ends with Check print size and a full-width Download test sheet action. The helper names the selected paper and stays available when no photo copies are selected. The inspector remains the desktop scroller; phones keep ordinary page flow. Generation uses the same busy/error/notice patterns as other downloads. A small monochrome PDF target fits all four supported paper formats: two 50 mm rulers and nested 25.4/50.8 mm square outlines. No photo, personal data, calibration factor or extra marks are added to ordinary photo PDFs. The Help instructions point to this check.
+
+## Quick guide
+
+First-time visitors see a nonmodal four-step guide inside the settings scroller: Photo, Attire, Copies, and Paper/Download. Editing remains available throughout. Skip guide or Done stores `porma-guide-v1` locally; the visible Quick guide button reopens it. Navigation switches the relevant tab, opens Paper & spacing for the last step, and focuses its heading. Counts, photo edits and print settings remain intact. Storage failures never block dismissal. On phones the guide follows normal document flow, and the export action wraps into a full-width row.
