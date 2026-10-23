@@ -286,7 +286,7 @@ Warp control bounds distinguish the 22px hit-target inset from fitting limits. O
 
 ## Close-up editing and local recovery
 
-A compact view-control row sits below the attire modes: zoom out, tabular percentage, zoom in, Fit and Pan. Magnification is view-only (25–400%) and independent of printed framing. The image grows in actual layout coordinates, keeping handle targets at 44px instead of scaling their hit areas. The viewport clips the enlarged composition; Pan moves within its image bounds. Below Fit, zoom steps are 75%, 50% and 25%. Fit resets view zoom/pan to 100%. Pan is disabled at or below Fit. Small-scale fitting frames adapt their insets to keep nonnegative geometry while retaining 44px handle targets. View state resets on photo/format changes, remains across tool changes and is not part of history or saved drafts. Enlarged live painting is capped at 720px.
+A compact view-control row sits below the attire modes: zoom out, tabular percentage, zoom in, Fit and Pan. Magnification is view-only (25–400%) and independent of printed framing. The image grows in actual layout coordinates, keeping handle targets at 44px instead of scaling their hit areas. The viewport clips the enlarged composition; Pan moves within its image bounds. Below Fit, zoom steps are 75%, 50% and 25%. Fit resets view zoom/pan to 100%. Pan view appears above Fit. Photo movement has an independent Pan on/off toggle at every scale. Small-scale fitting frames adapt their insets to keep nonnegative geometry while retaining 44px handle targets. View state resets on photo/format changes, remains across tool changes and is not part of history or saved drafts. Enlarged live painting is capped at 720px.
 
 The inspector footer reports local draft status and exposes Delete saved draft. One IndexedDB record stores portrait blobs and edit/print settings; source URLs are reconstructed on recovery. Completed edits synchronously journal metadata against a photo identity before beginning database transactions, with active pointer gestures debounced. Page hiding attempts a final flush. Undo history and transient view state are session-local. Storage failures use direct recovery copy; editing/export remain available. The Avril Lavigne demo is explicitly identified and credited in Help; exports carry its CC BY-SA attribution in metadata.
 
@@ -298,9 +298,13 @@ Photo → Background exposes Clean up photo edges, then a contextual three-butto
 The default square portrait of Avril Lavigne is AI-generated for demonstration and explicitly labeled in the preview, Help and sample export metadata. Existing sample-avril-v1 drafts retain their former Commons source and attribution. New sample identity is sample-avril-generated-v2.
 
 
-## Print size check
+## Phone photo workflow
 
-Copies ends with Check print size and a full-width Download test sheet action. The helper names the selected paper and stays available when no photo copies are selected. The inspector remains the desktop scroller; phones keep ordinary page flow. Generation uses the same busy/error/notice patterns as other downloads. A small monochrome PDF target fits all four supported paper formats: two 50 mm rulers and nested 25.4/50.8 mm square outlines. No photo, personal data, calibration factor or extra marks are added to ordinary photo PDFs. The Help instructions point to this check.
+The full upload region is a native button with a 180px minimum height, visible hover/focus states and shared picker/drop behavior. The format hint names common formats and the 20 MB limit. Reading/conversion progress uses a nonmodal status row with Cancel opening. Failure preserves the current photo and clears the picker so the same file can be retried.
+
+Native details/summary disclosures group Upload photo, Framing and Skin tone & lighting. Phones keep one open at a time. While Framing or Lighting is open, a compact live preview stays sticky above the controls, including Compare original and a 300-PPI size readout. The photo starts locked with no resize handles or pointer capture, so swiping scrolls the page. Pan on is green, Pan off is red, and both have text labels. Above 100%, Pan view moves the view independently of the print crop. Clothing manipulation still follows explicit attire-tool selection.
+
+The output readout distinguishes square framing from physical 1x1/2x2 dimensions. Only the actual PNG and print-sheet PDF actions are exposed; the test-sheet action has been removed.
 
 ## Quick guide
 

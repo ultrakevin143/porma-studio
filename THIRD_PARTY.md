@@ -1,5 +1,14 @@
 # Design references and dependencies
 
+## Local photo-import decoders
+
+- libheif-js 1.23.5 (LGPL-3.0 and bundled codec notices): https://github.com/catdad-experiments/libheif-js . Its embedded WebAssembly build decodes the primary HEIC/HEIF image in a local worker.
+- jpeg-js (decoder Apache-2.0; encoder Adobe BSD-style notices): https://github.com/jpeg-js/jpeg-js . Bounded JPEG software fallback when native decoding fails.
+- UTIF.js (MIT): https://github.com/photopea/UTIF.js . First-page TIFF decoding and orientation metadata.
+- @jsquash/avif (Apache-2.0 and bundled codec notices): https://github.com/jamsinclair/jSquash . AVIF fallback with a locally shipped, precached decoder binary.
+
+Full notices remain in the installed packages. Test-fixture provenance is recorded beside the upload fixtures.
+
 The interface is an original implementation. The following 21st.dev components were researched as interaction/design references; their source code was not copied:
 
 - Image Uploader by LaviKatiyar: https://21st.dev/@lavikatiyar/components/image-uploader

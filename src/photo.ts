@@ -13,7 +13,7 @@ export function loadImage(url: string) {
   if (!imageCache.has(url)) imageCache.set(url, new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => { imageCache.delete(url); reject(new Error('The image could not be opened. Try a JPG, PNG, or WebP photo.')); };
+    image.onerror = () => { imageCache.delete(url); reject(new Error('The prepared photo could not be opened. Try a smaller copy saved from your Photos app.')); };
     image.src = url;
   }));
   return imageCache.get(url)!;

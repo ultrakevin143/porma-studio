@@ -91,7 +91,7 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 /* At extreme zoom/short windows, fall back to one ordinary page scroller. */
 @media(min-width:901px){.portrait-stage:has([data-fit-mode=warp]){padding-block:22px}}
 @media(max-width:760px){.portrait-stage:has([data-fit-mode=warp]){padding-block:22px}}
-@media(min-width:901px) and (max-height:480px){#root{height:auto;min-height:100dvh;overflow:visible}main{display:block}.studio{height:auto;grid-template-rows:auto 64px}.inspector-body{overflow:visible;max-height:none}.portrait-area{align-self:start;position:sticky;top:8px}.portrait-stage{container-type:normal;min-height:250px}.portrait-image{width:min(240px,100%)}.sheet-stage{min-height:220px}}
+@media(min-width:901px) and (max-height:480px){#root{height:auto;min-height:100dvh;overflow:visible}main{display:block}.studio{height:auto;grid-template-rows:auto auto}.inspector-body{overflow:visible;max-height:none}.portrait-area{align-self:start;position:sticky;top:8px}.portrait-stage{container-type:normal;min-height:250px}.portrait-image{width:min(240px,100%)}.sheet-stage{min-height:220px}}
 /* View magnification changes geometry, not print settings or touch target sizes. */
 .view-controls{display:flex;align-items:center;justify-content:center;gap:2px;flex-shrink:0;padding:4px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
 .view-controls button{min-width:36px;height:36px;display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 8px;border-radius:5px;font-size:var(--type-meta);color:var(--muted)}
@@ -114,7 +114,42 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 @media(min-width:901px) and (max-height:480px){.view-stage .editor-viewport{height:240px}}
 @media(min-width:901px) and (max-height:680px){.view-controls{padding-block:2px}.view-controls button{height:32px}}
 .photo-cleanup-tools .fit-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cleanup-entry{margin-top:18px}.photo-cleanup-settings .section-heading{margin-top:18px}
-.print-check{padding-top:4px}.print-check>.button{margin-top:12px;min-height:44px}.print-check>.hint:last-child{margin-top:10px}
+.upload-zone{width:100%;min-height:180px;padding:24px 14px;cursor:pointer;white-space:normal;text-align:center;justify-content:center;gap:10px}
+.upload-zone:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent)}
+.upload-zone .upload-label{font-size:var(--type-body);font-weight:750;color:var(--ink);line-height:1.5}
+.upload-zone .upload-formats,.upload-zone .upload-limit{font-size:var(--type-meta);line-height:1.5}
+.upload-zone .upload-limit{margin-top:-4px}
+.upload-progress{justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:none}
+.upload-progress .text-button{flex-shrink:0}
+.photo-output-size{flex-shrink:0;font-size:var(--type-control);color:var(--ink);line-height:1.5;text-align:center;padding:0 14px 12px;font-variant-numeric:tabular-nums}
+.photo-output-size span{display:block;font-size:var(--type-meta);color:var(--muted);margin-top:3px}
+.transform-editor.is-locked .outfit-drag-surface{pointer-events:none;touch-action:pan-y;cursor:default}
+.view-controls{flex-wrap:wrap;padding-inline:4px}
+.view-controls button{padding-inline:6px}.view-controls output{min-width:38px}
+.view-controls .photo-pan-toggle{border:1px solid var(--danger);background:var(--danger-bg);color:var(--danger);font-weight:700}
+.view-controls .photo-pan-toggle[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.photo-control-section{margin-top:0;padding-top:0;border-top:0}
+.photo-control-section+.photo-control-section{border-top:1px solid var(--line)}
+.photo-control-section>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin:0;padding:16px 0;list-style:none;font-size:var(--type-body);font-weight:750;color:var(--ink);line-height:1.5}
+.photo-control-section>summary::-webkit-details-marker{display:none}
+.photo-control-section>summary svg{flex-shrink:0;transition:transform 160ms}
+.photo-control-section[open]>summary svg{transform:rotate(180deg)}
+.photo-section-content{padding:0 0 20px}.photo-section-content .section-heading{margin-top:0}
+.photo-section-content.lighting-controls{margin-top:0}
+@media(max-width:760px){
+  .studio.is-adjusting-photo .portrait-area{position:sticky;top:0;z-index:2;background:var(--stage);border-bottom:1px solid var(--strong-line)}
+  .studio.is-adjusting-photo .portrait-area>.pane-heading,.studio.is-adjusting-photo .photo-caption{display:none}
+  .studio.is-adjusting-photo .portrait-stage.view-stage{padding:8px 24px}
+  .studio.is-adjusting-photo .view-stage .editor-viewport{height:clamp(128px,24svh,190px)}
+  .studio.is-adjusting-photo .outfit-drag-hint{display:none}
+  .studio.is-adjusting-photo .preview-footer{padding:2px 8px 4px;gap:0;border-top:0}
+  .studio.is-adjusting-photo .preview-footer .preview-size-switch{display:none}
+  .studio.is-adjusting-photo .preview-footer .photo-actions{width:100%;gap:8px}
+  .studio.is-adjusting-photo .photo-output-size{font-size:var(--type-meta);padding:0 8px 7px}
+  .studio.is-adjusting-photo .photo-output-size span{display:none}
+  .photo-control-section>summary{min-height:60px}
+  .photo-section-content .range-field{scroll-margin-top:370px}
+}
 
 /* Readable editing controls retain the studio's typeface and color roles. */
 .skip-link:not(:focus){clip-path:inset(50%);pointer-events:none}
@@ -194,3 +229,7 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
   .preview-title small{max-width:140px}.pane-heading{padding-inline:12px}.history-controls .icon-button{width:36px}
   .copy-row{flex-wrap:wrap}.copy-row>div:first-child{min-width:110px}.copy-row .pcs{margin-left:auto}
 }
+.photo-section-actions{display:flex;justify-content:flex-end;margin:-6px 0 8px}
+@media(min-width:901px){.photo-output-size{font-size:var(--type-meta);padding-bottom:8px}.photo-output-size span{display:none}}
+
+@media(max-width:760px){.counter input{font-size:var(--type-body)}}

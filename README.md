@@ -34,7 +34,7 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 
 ## Features
 
-- JPG, PNG, and WebP upload with type, byte-size, and decoded-image limits.
+- Content-based JPG/JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF, BMP, ICO and TIFF import up to 20 MB. Handles missing or incorrect MIME types, camera EXIF orientation and native decoder failure. GIF uses its first frame; TIFF uses its first page. A cancellable worker prepares a browser-friendly copy capped at 3072 pixels per side. RAW, PSD, SVG and documents need a JPG/PNG export first. Photo processing stays on-device.
 - Crop/zoom and horizontal/vertical position controls. Separate editor-view magnification (25–400%), Pan and Fit support detailed collar/neck work without changing the crop or exported dimensions. View zoom steps below Fit are 75%, 50% and 25%; Fit returns to 100%. Editing handles remain 44px on screen; magnified previews render at 720px. The separate Photo → Framing → Zoom control changes the exported crop and can go below 1×.
 - Skin tone & lighting: a one-click Enhance lighting preset, adjustable Natural light shadow lift, Brightness, Warmth, and Reset lighting. Tonal corrections preserve texture and geometry, affect the source portrait rather than the added garment, and appear in preview, PNG, and PDF. They run locally and work offline.
 - Original clothing, navy suit and tie, charcoal blazer, men's black tuxedo with bow tie, or women's ivory tuxedo with ribbon bow. Select the Photo or Attire task tab to drag that layer independently, or pull a corner to resize proportionally. Attire adds four side dots for independent width/length stretching, a rotation dot (âˆ’15Â° to 15Â°), draggable outline edges, and horizontal center snapping.
@@ -48,7 +48,6 @@ The `main` branch is connected to Vercel production. Push changes to `main` to d
 - Zero inter-photo spacing by default, adjustable outer margin and gap, optional cutting guides.
 - Shared millimetre placement logic for preview and PDF. Overflow creates more pages without shrinking photos.
 - Individual 300-PPI PNG download and multi-page PDF download.
-- Copies → Check print size downloads a separate calibration PDF on the selected paper. It includes horizontal/vertical 50 mm rulers and exact 1×1 / 2×2 inch squares, with Actual size / 100% instructions. It works with zero photo quantities and offline; it checks printer scaling without changing photo exports.
 - Offline app shell, local theme preference, responsive phone controls, keyboard support, reduced motion.
 - Desktop workspace fits the available window; one visible settings scrollbar reaches the whole inspector while the portrait and download action stay visible. Phones use normal page scrolling. Extremely short desktop windows fall back to page scrolling.
 
@@ -94,7 +93,15 @@ The two additional tuxedo overlays were created with built-in image generation u
 
 `node scripts/verify-photo-cleanup.mjs` uses a controlled worker cutout to verify restoring original pixels missing from the processed image, erasing leftovers, undo/redo, crop/format attachment, preview/export parity, reset, draft recovery, legacy sample credit, offline behavior and narrow touch layouts. It does not rerun ML inference.
 
-`node scripts/verify-print-check.mjs` downloads all four test-sheet formats, verifies the zero-copy state, responsive scrolling and offline recovery. `scripts/verify-print-pdf.py` uses pypdf/pdfplumber to independently check page dimensions, 25.4/50.8 mm square geometry, 50 mm rulers, text bounds and PrintScaling None. Rendered PDF proofs remain in the ignored review directory.
+The previous calibration-only PDF action has been removed. The interface downloads the actual photo PNG or print-sheet PDF.
+
+## Phone photo workflow
+
+The whole 180px upload box opens the picker and accepts drag-and-drop. Upload, Framing and Skin tone & lighting are collapsible; phones open one section at a time. While Framing or Lighting is open, a compact live preview stays sticky above the controls, including Compare original. Photo movement and resize handles start locked. Pan on (green) unlocks the photo; Pan off (red) restores normal touch scrolling. Above 100%, Pan view moves only the view. Clothing tools remain intentional direct manipulation. The readout distinguishes 1x1 (300x300px), 2x2 (600x600px) and 35x45mm (413x531px) at 300 PPI.
+
+Local drafts encode photo bytes as ArrayBuffers for IndexedDB compatibility with WebKit; older Blob-based drafts still restore. Writes serialize conversions and transactions so stale saves cannot overwrite newer photos or deletion.
+
+`node scripts/verify-phone-upload.mjs` checks Chromium and WebKit imports, EXIF/TIFF orientation, 48MP downsampling, cancellation, retry, PNG exports, local restore and the full upload hit area. Synthetic fixtures live in `tests/fixtures/uploads/`; the upstream HEIC sample is downloaded once and checked against a fixed SHA-256. `node scripts/verify-mobile-photo-controls.mjs` checks real emulated touch scrolling, Pan lock, independent view panning and sticky lighting previews. Phone tests are browser emulation, not physical-device certification.
 
 `node scripts/verify-zoom-out.mjs` verifies 75/50/25% view reduction, the lower bound, zooming back in, Fit, unchanged PNG bytes/history, finite small-scale transform/warp geometry and 320/390px layout.
 

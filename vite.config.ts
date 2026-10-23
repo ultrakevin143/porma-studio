@@ -20,7 +20,7 @@ export default defineConfig({
       ],
     },
     workbox: {
-      globPatterns: ['**/*.{js,css,html,woff2,png,jpg,svg}'],
+      globPatterns: ['**/*.{js,css,html,woff2,png,jpg,svg}', '**/avif_dec-*.wasm'],
       globIgnores: ['**/*background-removal*', '**/*onnx*'],
       maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
       cleanupOutdatedCaches: true,

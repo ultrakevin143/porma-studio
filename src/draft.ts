@@ -5,6 +5,17 @@ export type DraftData = {
 };
 export type StoredDraft = Omit<DraftData, 'source' | 'originalSource'> & { version: 1; sourceBlob?: Blob; originalBlob?: Blob };
 let connection: Promise<IDBDatabase> | undefined;
+type EncodedPhoto = { bytes: ArrayBuffer; type: string };
+const encodedPhotos = new WeakMap<Blob, Promise<EncodedPhoto>>();
+let pendingWrite: Promise<void> = Promise.resolve();
+function encodePhoto(blob?: Blob) {
+  if (!blob) return Promise.resolve(undefined);
+  if (!encodedPhotos.has(blob)) encodedPhotos.set(blob,blob.arrayBuffer().then(bytes => ({ bytes, type:blob.type })));
+  return encodedPhotos.get(blob)!;
+}
+function decodePhoto(value: Blob | EncodedPhoto | undefined) {
+  return value instanceof Blob ? value : value?.bytes instanceof ArrayBuffer ? new Blob([value.bytes],{ type:value.type }) : undefined;
+}
 export function draftDatabase() {
   return connection ||= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('porma-local-draft', 1);
@@ -19,7 +30,8 @@ export async function readDraft(): Promise<StoredDraft | undefined> {
   return new Promise((resolve, reject) => {
     const request = db.transaction('draft').objectStore('draft').get('current');
     request.onsuccess = () => {
-      let draft = request.result as StoredDraft | undefined;
+      const raw = request.result as (Omit<StoredDraft,'sourceBlob'|'originalBlob'> & { sourceBlob?: Blob | EncodedPhoto; originalBlob?: Blob | EncodedPhoto }) | undefined;
+      let draft = raw ? { ...raw, sourceBlob:decodePhoto(raw.sourceBlob), originalBlob:decodePhoto(raw.originalBlob) } as StoredDraft : undefined;
       // Metadata is a small synchronous journal, so a last-second refresh cannot
       // abort the final edit while the asynchronous image transaction commits.
       try {
@@ -33,12 +45,19 @@ export async function readDraft(): Promise<StoredDraft | undefined> {
   });
 }
 export function writeDraft(db: IDBDatabase, value?: StoredDraft) {
-  return new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction('draft', 'readwrite');
-    const store = transaction.objectStore('draft');
-    if (value) store.put(value, 'current'); else store.delete('current');
-    transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); transaction.onabort = () => reject(transaction.error);
+  // Some WebKit ports fail to persist Blob objects. Typed binary data works in
+  // both engines; hydrate back into Blobs when restoring legacy or new drafts.
+  // Serialize conversions as well as writes so an older save cannot win a race.
+  pendingWrite = pendingWrite.catch(() => {}).then(async () => {
+    const record = value ? { ...value, sourceBlob:await encodePhoto(value.sourceBlob), originalBlob:await encodePhoto(value.originalBlob) } : undefined;
+    await new Promise<void>((resolve,reject) => {
+      const transaction = db.transaction('draft','readwrite');
+      const store = transaction.objectStore('draft');
+      if (record) store.put(record,'current'); else store.delete('current');
+      transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); transaction.onabort = () => reject(transaction.error);
+    });
   });
+  return pendingWrite;
 }
 
 export function journalDraft(value: DraftData) {

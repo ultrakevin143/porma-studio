@@ -35,8 +35,8 @@ function alphaBounds(url: string) {
   return boundsCache.get(url)!;
 }
 
-export function TransformEditor({ source, originalSource, settings, ratio, layer, mode = 'transform', brushSize = 18, resolution = 360, onChange, onBegin, onEnd, onCancel }: {
-  source: string; originalSource?: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number; resolution?: number;
+export function TransformEditor({ source, originalSource, settings, ratio, layer, mode = 'transform', brushSize = 18, resolution = 360, locked = false, onChange, onBegin, onEnd, onCancel }: {
+  source: string; originalSource?: string; settings: PhotoSettings; ratio: number; layer: Layer; mode?: 'transform' | 'warp' | 'erase' | 'restore'; brushSize?: number; resolution?: number; locked?: boolean;
   onChange: (patch: Partial<PhotoSettings>) => void; onBegin: () => void; onEnd: () => void; onCancel: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -148,6 +148,7 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
     };
   }, [onCancel, onEnd]);
   function start(event: PointerEvent<HTMLButtonElement>, mode: Gesture['mode']) {
+    if (locked) return;
     if (gesture.current) { finish(true); return; }
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault(); event.currentTarget.focus({ preventScroll: true });
@@ -218,16 +219,17 @@ export function TransformEditor({ source, originalSource, settings, ratio, layer
       onChange(stretchOutfit(settings,horizontal ? 'horizontal' : 'vertical',1+sign*(horizontal ? direction[0] : direction[1])/100));
     } else onChange(control === 'move' ? moveLayer(layer, settings, direction[0], direction[1]) : resizeLayer(layer, settings, 1+(direction[0]+direction[1])/100));
   }
+  useEffect(() => { if (locked) finish(true); }, [locked]);
   const pointerEvents = { onPointerMove: drag, onPointerUp: () => finish(false), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
-  return <div ref={root} data-fit-mode={layer === 'attire' || brushMode ? mode : undefined} className={`transform-editor ${dragging ? 'is-transforming' : ''}`}>
+  return <div ref={root} data-fit-mode={layer === 'attire' || brushMode ? mode : undefined} className={`transform-editor ${dragging ? 'is-transforming' : ''} ${locked ? 'is-locked' : ''}`}>
     <button type="button" className={`outfit-drag-surface ${dragging ? 'is-dragging' : ''}${brushMode ? ' brush-surface' : ''}`}
-      aria-label={brushMode ? `${mode === 'erase' ? 'Erase' : 'Restore'} ${layer === 'photo' ? 'photo pixels' : 'attire on photo'}. Drag to brush, or position with arrow keys and press Space.` : `Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
-      aria-describedby="outfit-drag-hint" onPointerDown={event => start(event, brushMode ? 'brush' : 'move')} {...pointerEvents} onPointerLeave={()=>{if(!gesture.current)setBrushCursor(null)}} onKeyDown={event => key(event)}>
+      aria-label={locked ? 'Photo locked. Turn Pan on to move or resize.' : brushMode ? `${mode === 'erase' ? 'Erase' : 'Restore'} ${layer === 'photo' ? 'photo pixels' : 'attire on photo'}. Drag to brush, or position with arrow keys and press Space.` : `Move ${layer}. Drag to position, or use arrow keys. Hold Shift for larger steps.`}
+      aria-disabled={locked} tabIndex={locked ? -1 : 0} aria-describedby="outfit-drag-hint" onPointerDown={event => start(event, brushMode ? 'brush' : 'move')} {...pointerEvents} onPointerLeave={()=>{if(!gesture.current)setBrushCursor(null)}} onKeyDown={event => { if (!locked) key(event); }}>
       <canvas ref={canvas} aria-hidden="true" style={{ opacity: ready ? 1 : 0 }} />
     </button>
     {dragging && gesture.current?.mode === 'move' && Math.abs(layer === 'attire' ? settings.outfitX : settings.x) < .1 && <div className="alignment-guide" aria-hidden="true"><span>Centered</span></div>}
     {brushMode && brushCursor && <div className="brush-cursor" aria-hidden="true" style={{left:brushCursor.x-brushSize/2,top:brushCursor.y-brushSize/2,width:brushSize,height:brushSize}} />}
-    {!warpMode && !brushMode && <><div className="transform-frame" style={frame} aria-hidden="true" />
+    {!locked && !warpMode && !brushMode && <><div className="transform-frame" style={frame} aria-hidden="true" />
     {layer === 'attire' && edges.map(edge => <button key={`line-${edge}`} className={`transform-edge ${edge}`} type="button" aria-label={`Move attire using ${edgeNames[edge]} outline`}
       style={edge === 'n' || edge === 's' ? { left: left+22, top: (edge === 'n' ? top : bottom)-10, width: Math.max(0,frame.width-44), height:20 } : { left:(edge === 'w'?left:right)-10, top:top+22, width:20, height:Math.max(0,frame.height-44) }}
       onPointerDown={event => start(event,'move')} {...pointerEvents} onKeyDown={event => key(event)} />)}

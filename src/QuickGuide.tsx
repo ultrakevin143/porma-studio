@@ -1,7 +1,7 @@
 const STEPS = [
   {
     title: 'Start with your photo',
-    description: 'Upload a clear photo with your head and shoulders visible. Use Framing to adjust the crop, then check Skin tone & lighting.',
+    description: 'Upload a clear photo with your head and shoulders visible. Open Framing to adjust the crop, or turn Pan on to drag the photo. Open Skin tone & lighting to adjust brightness.',
     tip: 'Just exploring? You can try the tools on the sample first.',
     next: 'Next: Attire',
   },
@@ -20,7 +20,7 @@ const STEPS = [
   {
     title: 'Choose paper, then download',
     description: 'In Paper & spacing, choose your paper, margin and photo spacing. Check the print sheet, then download the PDF. Print at Actual size / 100% to keep the sizes correct.',
-    tip: 'Unsure about printer sizing? Download a test sheet under Check print size first.',
+    tip: 'Choose the same paper size in your printer settings and turn off Fit to page.',
     next: 'Done',
   },
 ] as const;

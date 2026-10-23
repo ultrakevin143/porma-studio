@@ -12,7 +12,7 @@ try{
   const p=await b.newPage({viewport:{width,height:width<760?844:800},serviceWorkers:'block'});p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await p.goto(base);await p.getByText('Draft saved on this device',{exact:true}).waitFor();await p.locator('.portrait-image img').waitFor();await p.evaluate(()=>document.fonts.ready);
   const guide=p.getByRole('region',{name:'Quick guide',exact:true});await guide.waitFor();assert.equal(await p.locator('dialog[open]').count(),0);await noOverflow(p,width);
   if(width===1366)await capture(p,'desktop-guide');
-  await p.getByRole('slider',{name:'Brightness',exact:true}).fill('110');
+  await p.locator('.lighting-section').evaluate(e=>e.open=true);await p.getByRole('slider',{name:'Brightness',exact:true}).fill('110');
   await guide.getByRole('button',{name:'Next: Attire',exact:true}).click();assert.equal(await p.getByRole('tab',{name:'Attire',exact:true}).getAttribute('data-state'),'active');await p.getByRole('button',{name:/Suit & tie/}).click();await button(p,'Warp').click();await p.waitForFunction(()=>document.querySelectorAll('.warp-dot').length===9);await sizes(p);await noOverflow(p,width);
   await guide.getByRole('button',{name:'Next: Copies',exact:true}).click();await p.getByRole('spinbutton',{name:'1 × 1 pieces',exact:true}).fill('7');
   await guide.getByRole('button',{name:'Next: Paper',exact:true}).click();assert.ok(await p.getByRole('combobox',{name:'Paper size',exact:true}).isVisible());await p.getByRole('combobox',{name:'Paper size',exact:true}).selectOption('a4');await noOverflow(p,width);
@@ -20,7 +20,7 @@ try{
   await guide.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await guide.locator('h2').textContent(),'Choose how many pcs');
   await guide.getByRole('button',{name:'Next: Paper',exact:true}).click();await guide.getByRole('button',{name:'Done',exact:true}).click();assert.equal(await guide.count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem('porma-guide-v1')),'seen');
   await p.getByText('Draft saved on this device',{exact:true}).waitFor();await p.reload();await p.getByText('Draft saved on this device',{exact:true}).waitFor();assert.equal(await guide.count(),0);await p.getByRole('tab',{name:'Copies',exact:true}).click();assert.equal(await p.getByRole('spinbutton',{name:'1 × 1 pieces',exact:true}).inputValue(),'7');assert.equal(await p.locator('select[name=paper-size]').inputValue(),'a4');
-  await button(p,'Quick guide').click();await guide.getByRole('button',{name:'Skip guide',exact:true}).click();assert.equal(await guide.count(),0);await p.getByRole('tab',{name:'Photo',exact:true}).click();assert.equal(await p.getByRole('slider',{name:'Brightness',exact:true}).inputValue(),'110');await sizes(p);await noOverflow(p,width);
+  await button(p,'Quick guide').click();await guide.getByRole('button',{name:'Skip guide',exact:true}).click();assert.equal(await guide.count(),0);await p.getByRole('tab',{name:'Photo',exact:true}).click();assert.equal(await p.locator('input[name=brightness]').inputValue(),'110');await sizes(p);await noOverflow(p,width);
   await p.getByRole('tab',{name:'Copies',exact:true}).click();await p.getByText('Paper & spacing',{exact:true}).click();await sizes(p);await noOverflow(p,width);
   if(width===320)await capture(p,'phone-copies',true);
   if(width===1366){await p.getByRole('tab',{name:'Photo',exact:true}).click();await p.locator('.inspector-body').evaluate(e=>e.scrollTop=0);await capture(p,'desktop-photo');}
