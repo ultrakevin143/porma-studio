@@ -293,7 +293,7 @@ The inspector footer reports local draft status and exposes Delete saved draft. 
 
 ## Photo edge cleanup and generated sample
 
-Photo → Background exposes Clean up photo edges, then a contextual three-button row (Move photo, Erase edge, Restore photo). Brush size and Reset photo cleanup remain in the Background inspector. The normal editor view controls support precise close-up work. Photo strokes use normalized source-image coordinates, follow crop/format changes and affect only the portrait alpha. Restore recovers original photo pixels, including pixels absent from a model cutout. Added clothing has its own mask. Reset clears manual photo strokes without undoing automatic separation.
+Photo → Erase & restore directly exposes the brush for flyaway hair and stray edges, with a contextual three-button row (Move photo, Erase edge, Restore photo). Brush size and Reset photo cleanup sit inside that disclosure. The normal editor view controls support precise close-up work. Photo strokes use normalized source-image coordinates, follow crop/format changes and affect only the portrait alpha. Restore recovers original photo pixels, including pixels absent from a model cutout. Added clothing has its own mask. Reset clears manual photo strokes without undoing automatic separation.
 
 The default square portrait of Avril Lavigne is AI-generated for demonstration and explicitly labeled in the preview, Help and sample export metadata. Existing sample-avril-v1 drafts retain their former Commons source and attribution. New sample identity is sample-avril-generated-v2.
 
@@ -302,10 +302,16 @@ The default square portrait of Avril Lavigne is AI-generated for demonstration a
 
 The full upload region is a native button with a 180px minimum height, visible hover/focus states and shared picker/drop behavior. The format hint names common formats and the 20 MB limit. Reading/conversion progress uses a nonmodal status row with Cancel opening. Failure preserves the current photo and clears the picker so the same file can be retried.
 
-Native details/summary disclosures group Upload photo, Framing and Skin tone & lighting. Phones keep one open at a time. While Framing or Lighting is open, a compact live preview stays sticky above the controls, including Compare original and a 300-PPI size readout. The photo starts locked with no resize handles or pointer capture, so swiping scrolls the page. Pan on is green, Pan off is red, and both have text labels. Above 100%, Pan view moves the view independently of the print crop. Clothing manipulation still follows explicit attire-tool selection.
+Five matching native details/summary disclosures group Upload photo, Framing, Skin tone & lighting, Background, and Erase & restore. Phones keep one open at a time. While Framing, Lighting or Erase & restore is open, a compact live preview stays sticky above the controls, including Compare original and a 300-PPI size readout. The photo starts locked with no resize handles or pointer capture, so swiping scrolls the page. Pan on is green, Pan off is red, and both have text labels. Above 100%, Pan view moves the view independently of the print crop. Clothing manipulation still follows explicit attire-tool selection.
 
 The output readout distinguishes square framing from physical 1x1/2x2 dimensions. Only the actual PNG and print-sheet PDF actions are exposed; the test-sheet action has been removed.
 
 ## Quick guide
 
 First-time visitors see a nonmodal four-step guide inside the settings scroller: Photo, Attire, Copies, and Paper/Download. Editing remains available throughout. Skip guide or Done stores `porma-guide-v1` locally; the visible Quick guide button reopens it. Navigation switches the relevant tab, opens Paper & spacing for the last step, and focuses its heading. Counts, photo edits and print settings remain intact. Storage failures never block dismissal. On phones the guide follows normal document flow, and the export action wraps into a full-width row.
+
+## Relative photo-size preview
+
+The view stage uses a square reference corresponding to 2x2. At 100%, the selected image width is scaled by its physical width divided by 50.8mm; its aspect ratio supplies height. Thus 1x1 is half the displayed width and height of 2x2, and passport-style is proportionally 35x45mm. The stage remains independent of selected aspect ratio on phones. Switching format resets view zoom and pan while preserving photo edits and copy quantities. PNG exports remain 300x300, 600x600 and 413x531 pixels at 300 PPI. Pan view appears only when the magnified image actually exceeds the available viewport.
+
+At desktop widths above 900px and window heights up to 700px, the page scrolls around a 640px studio. This reserves a usable portrait stage when extra tool rows are visible instead of allowing the stage to collapse to zero height. Taller desktops retain the viewport-filling shell.

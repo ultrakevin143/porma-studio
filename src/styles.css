@@ -138,7 +138,9 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 .photo-section-content.lighting-controls{margin-top:0}
 @media(max-width:760px){
   .studio.is-adjusting-photo .portrait-area{position:sticky;top:0;z-index:2;background:var(--stage);border-bottom:1px solid var(--strong-line)}
-  .studio.is-adjusting-photo .portrait-area>.pane-heading,.studio.is-adjusting-photo .photo-caption{display:none}
+  .studio.is-adjusting-photo .photo-caption{display:none}
+  .studio.is-adjusting-photo .portrait-area>.pane-heading{display:flex;min-height:40px;height:40px;padding-inline:12px}
+  .studio.is-adjusting-photo .preview-title small{display:none}
   .studio.is-adjusting-photo .portrait-stage.view-stage{padding:8px 24px}
   .studio.is-adjusting-photo .view-stage .editor-viewport{height:clamp(128px,24svh,190px)}
   .studio.is-adjusting-photo .outfit-drag-hint{display:none}
@@ -233,3 +235,13 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 @media(min-width:901px){.photo-output-size{font-size:var(--type-meta);padding-bottom:8px}.photo-output-size span{display:none}}
 
 @media(max-width:760px){.counter input{font-size:var(--type-body)}}
+/* Short laptop windows must scroll instead of collapsing the editing canvas. */
+@media(min-width:901px) and (max-height:700px){
+  #root{height:auto;min-height:100dvh;overflow:visible}
+  main{display:block;flex:none}
+  .studio{height:640px;min-height:640px;grid-template-rows:minmax(0,1fr) auto}
+  .portrait-area{align-self:stretch;position:static}
+  .portrait-stage{container-type:size;min-height:0}
+  .view-stage .editor-viewport{height:100%}
+  .sheet-stage{min-height:0}.paper{max-width:240px}
+}

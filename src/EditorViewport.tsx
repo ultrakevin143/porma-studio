@@ -3,18 +3,23 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Hand, Minus, Plus, FrameCorners } from '@phosphor-icons/react';
 
 type Pan = { x: number; y: number };
-export function EditorViewport({ ratio, children, photoPan, onPhotoPanChange }: { ratio: number; children: (resolution: number) => ReactNode; photoPan?: boolean; onPhotoPanChange?: (value:boolean) => void }) {
+export function EditorViewport({ ratio, printWidth = 50.8, children, photoPan, onPhotoPanChange }: { ratio: number; printWidth?: number; children: (resolution: number) => ReactNode; photoPan?: boolean; onPhotoPanChange?: (value:boolean) => void }) {
   const viewport = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 300, height: 300 * ratio });
+  const [size, setSize] = useState({ width: 300, height: 300 });
   const [zoom, setZoom] = useState(1), [pan, setPan] = useState<Pan>({ x: 0, y: 0 });
   const [hand, setHand] = useState(false), [space, setSpace] = useState(false);
   const drag = useRef<{ id: number; x: number; y: number; origin: Pan } | null>(null);
-  const fit = Math.min(360, size.width, size.height / ratio);
+  // All formats share a 2-inch reference, rather than independently filling the
+  // same square. At 100%, 1x1 is half the width/height of 2x2 on this screen.
+  const reference = Math.min(360, size.width, size.height);
+  const fit = reference * printWidth / 50.8;
+  const canPanView = zoom > 1 && (fit * zoom > size.width + .5 || fit * zoom * ratio > size.height + .5);
   const clamp = (p: Pan, z = zoom): Pan => ({
     x: Math.max(-Math.max(0, (fit * z - size.width) / 2), Math.min(Math.max(0, (fit * z - size.width) / 2), p.x)),
     y: Math.max(-Math.max(0, (fit * z * ratio - size.height) / 2), Math.min(Math.max(0, (fit * z * ratio - size.height) / 2), p.y)),
   });
   const shownPan = clamp(pan);
+  useEffect(() => { if (!canPanView) { setHand(false); setPan({ x:0, y:0 }); } },[canPanView]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
     if (viewport.current) observer.observe(viewport.current);
@@ -33,13 +38,13 @@ export function EditorViewport({ ratio, children, photoPan, onPhotoPanChange }: 
   return <>
     <div className="view-controls" aria-label="Editor view controls">
       <button type="button" aria-label="Zoom out editing view" disabled={zoom === .25} onClick={() => changeZoom(Math.max(.25, zoom - (zoom <= 1 ? .25 : .5)))}><Minus size={15} /></button>
-      <output aria-label="Editing view zoom" title="View scale only. Fit returns to 100%; printed dimensions stay unchanged.">{Math.round(zoom * 100)}%</output>
+      <output aria-label="Editing view zoom" title="View zoom only. At 100%, formats share a relative print scale; 1x1 is half the width of 2x2.">{Math.round(zoom * 100)}%</output>
       <button type="button" aria-label="Zoom in editing view" disabled={zoom === 4} onClick={() => changeZoom(Math.min(4, zoom + (zoom < 1 ? .25 : .5)))}><Plus size={15} /></button>
       <button type="button" className="view-fit" onClick={() => changeZoom(1)} title="Fit photo in editing view"><FrameCorners size={15} />Fit</button>
       {onPhotoPanChange && <button type="button" className="photo-pan-toggle" aria-label="Pan photo" aria-pressed={photoPan} onClick={() => { setHand(false); onPhotoPanChange(!photoPan); }}><Hand size={16} />Pan {photoPan ? 'on' : 'off'}</button>}
-      {zoom > 1 && <button type="button" aria-label="Pan editing view" aria-pressed={hand} onClick={() => { onPhotoPanChange?.(false); setHand(v => !v); }}><Hand size={16} />Pan view</button>}
+      {canPanView && <button type="button" aria-label="Pan editing view" aria-pressed={hand} onClick={() => { onPhotoPanChange?.(false); setHand(v => !v); }}><Hand size={16} />Pan view</button>}
     </div>
-    <div className={`portrait-stage view-stage ${zoom > 1 ? 'is-zoomed' : ''}`} style={{ '--photo-ratio': ratio } as CSSProperties}>
+    <div className={`portrait-stage view-stage ${zoom > 1 ? 'is-zoomed' : ''}`} style={{ '--photo-ratio': 1 } as CSSProperties}>
       <div className={`editor-viewport ${hand || space ? 'hand-active' : ''}`} ref={viewport} tabIndex={0} aria-label="Photo editing viewport. Hold Space or select Pan to move the view. Arrow keys pan when Pan is selected."
         onKeyDown={event => {
           if (!(hand || space) || event.target !== event.currentTarget) return;
