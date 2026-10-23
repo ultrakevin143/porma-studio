@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,args:['--disable-accelerated-
 const base=process.env.PORMA_TEST_URL||'http://127.0.0.1:4176',results=[],errors=[];
 const ready=async p=>{await p.waitForFunction(()=>!document.querySelector('.portrait-image.updating')&&document.querySelector('.outfit-drag-surface canvas')?.style.opacity==='1');};
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
-async function openCleanup(p){if(!await p.locator('.cleanup-section').evaluate(e=>e.open))await p.locator('.cleanup-section>summary').click();await p.waitForFunction(()=>!!document.querySelector('.brush-surface'));}
+async function openCleanup(p){if(!await p.locator('.cleanup-section').evaluate(e=>e.open))await p.locator('.cleanup-section>summary').click();await p.waitForFunction(()=>!!document.querySelector('.brush-surface'));await button(p,'Erase edge').click();}
 async function saved(p){await p.getByText('Draft saved on this device',{exact:true}).waitFor()}
 async function pixel(p,x,y){await ready(p);return p.locator('.outfit-drag-surface canvas').evaluate((c,[x,y])=>Array.from(c.getContext('2d').getImageData(Math.floor(x*c.width),Math.floor(y*c.height),1,1).data),[x,y]);}
 async function stamp(p,x,y){const box=await p.locator('.outfit-drag-surface').boundingBox();await p.mouse.click(box.x+box.width*x,box.y+box.height*y);await ready(p)}

@@ -1,7 +1,7 @@
 import { paintPhoto } from './paint-photo';
 
 export type OutfitWarp = { origin: number[]; axisX: number[]; axisY: number[]; offsets: { x: number; y: number }[] };
-export type EraseStroke = { points: number[][]; radius: number; restore: boolean };
+export type EraseStroke = { points: number[][]; radius: number; restore: boolean; clone?: number[] };
 export type PhotoSettings = {
   zoom: number; x: number; y: number; brightness: number; naturalLight: number; warmth: number;
   photoErase: EraseStroke[]; background: string; outfit: 'original' | 'suit' | 'blazer' | 'tuxedo-men' | 'tuxedo-women';

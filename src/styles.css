@@ -114,6 +114,15 @@ main{max-width:1520px;padding:0 36px;margin:0 auto}.page-heading{display:flex;al
 @media(min-width:901px) and (max-height:480px){.view-stage .editor-viewport{height:240px}}
 @media(min-width:901px) and (max-height:680px){.view-controls{padding-block:2px}.view-controls button{height:32px}}
 .photo-cleanup-tools .fit-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cleanup-entry{margin-top:18px}.photo-cleanup-settings .section-heading{margin-top:18px}
+.clone-source-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.clone-source-tools p{font-size:var(--type-meta);line-height:1.5;color:var(--muted);margin:0}
+.clone-source-tools .text-button{display:flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;min-height:44px}
+.clone-source-tools button[aria-pressed=true]{color:var(--accent);font-weight:750}
+.clone-source-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.clone-source-mark{position:absolute;z-index:5;pointer-events:none;width:18px;height:18px;transform:translate(-50%,-50%);border:1px solid #fff;border-radius:50%;outline:1px solid #18221d;background:transparent}
+.clone-source-mark::before,.clone-source-mark::after{content:'';position:absolute;background:#fff;box-shadow:0 1px 2px #18221d}
+.clone-source-mark::before{width:22px;height:1px;left:-3px;top:7px}.clone-source-mark::after{width:1px;height:22px;top:-3px;left:7px}
+@media(max-width:760px){.studio.is-adjusting-photo:has(.clone-source-tools) .view-stage .editor-viewport{height:clamp(110px,18svh,150px)}.clone-source-tools{gap:8px}.clone-source-tools p{max-width:24ch}}
 .upload-zone{width:100%;min-height:180px;padding:24px 14px;cursor:pointer;white-space:normal;text-align:center;justify-content:center;gap:10px}
 .upload-zone:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent)}
 .upload-zone .upload-label{font-size:var(--type-body);font-weight:750;color:var(--ink);line-height:1.5}
